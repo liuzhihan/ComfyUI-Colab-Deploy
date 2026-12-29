@@ -65,6 +65,11 @@ sync_repo() {
   local name="$1" url="$2" ref="$3" dest="$4"
   ref="${ref//$'\r'/}"
   local src="$url"
+  # 该仓库在 version.json 里声明了 sparse_exclude：跳过 example_workflows/workflows 这类大目录
+  local sparse_list=()
+  if [[ -n "$(repo_sparse_exclude "$name" 2>/dev/null || true)" ]]; then
+    while IFS= read -r _sp; do [[ -n "$_sp" ]] && sparse_list+=("$_sp"); done < <(repo_sparse_exclude "$name")
+  fi
   # 带 token 的 URL 不能直接用作 key，mirror 只对 https://github.com 的公开 URL 生效
   if [[ "$url" == https://github.com/* ]]; then
     local mirror; mirror="$(use_mirror "$url" "$dest")"
@@ -72,15 +77,28 @@ sync_repo() {
   fi
   if [[ -d "$dest/.git" ]]; then
     git -C "$dest" remote set-url origin "$url"
+    # 已存在目录：如果该仓库声明了 sparse_exclude，继续用 partial clone 拉取，避免把大目录重新拉下来
+    local _fetch_filter=()
+    if [[ "${#sparse_list[@]}" -gt 0 ]]; then
+      _fetch_filter=(--filter=blob:none)
+      if ! git -C "$dest" config core.sparseCheckout >/dev/null 2>&1; then
+        git -C "$dest" sparse-checkout init --no-cone >/dev/null 2>&1 || true
+        {
+          printf '/*\n'
+          local _sp2
+          for _sp2 in "${sparse_list[@]}"; do printf '!/%s/\n' "$_sp2"; done
+        } > "$dest/.git/info/sparse-checkout"
+      fi
+    fi
     if [[ -n "$ref" ]]; then
-      git -C "$dest" fetch --depth 1 origin "$ref" >/dev/null 2>&1 \
+      git -C "$dest" fetch --depth 1 "${_fetch_filter[@]}" origin "$ref" >/dev/null 2>&1 \
         || git -C "$dest" fetch --tags --force origin >/dev/null 2>&1 \
         || die "$name: git fetch 失败：$url"
       git -C "$dest" checkout --force --detach "$ref" >/dev/null 2>&1 \
         || git -C "$dest" checkout --force --detach FETCH_HEAD >/dev/null 2>&1 \
         || die "$name: 无法 checkout $ref"
     else
-      git -C "$dest" fetch --depth 1 origin HEAD >/dev/null 2>&1 \
+      git -C "$dest" fetch --depth 1 "${_fetch_filter[@]}" origin HEAD >/dev/null 2>&1 \
         || git -C "$dest" fetch --tags --force origin >/dev/null 2>&1 \
         || die "$name: git fetch 失败：$url"
       git -C "$dest" checkout --force --detach FETCH_HEAD >/dev/null 2>&1 \
@@ -95,9 +113,35 @@ sync_repo() {
       mkdir -p "$dest"
       git -C "$dest" init -q
       git -C "$dest" remote add origin "$src"
-      if git -C "$dest" fetch --depth 1 origin "$ref" >/dev/null 2>&1; then
-        git -C "$dest" checkout --force --detach FETCH_HEAD >/dev/null 2>&1 \
-          || die "$name: 无法 checkout $ref"
+      local fetch_ok=0
+      if [[ "${#sparse_list[@]}" -gt 0 ]]; then
+        # partial clone + sparse-checkout：只拉 .py，不拉 example_workflows/workflows
+        if git -C "$dest" fetch --depth 1 --filter=blob:none origin "$ref" >/dev/null 2>&1; then
+          git -C "$dest" sparse-checkout init --no-cone >/dev/null 2>&1 || true
+          {
+            printf '/*\n'
+            local _sp
+            for _sp in "${sparse_list[@]}"; do printf '!/%s/\n' "$_sp"; done
+          } > "$dest/.git/info/sparse-checkout"
+          git -C "$dest" checkout --force --detach FETCH_HEAD >/dev/null 2>&1 && fetch_ok=1
+        fi
+        if [[ "$fetch_ok" != "1" ]]; then
+          # 老 git 不支持 partial clone 时回退普通浅取（会多拉大目录，但能用）
+          rm -rf "$dest"
+          mkdir -p "$dest"
+          git -C "$dest" init -q
+          git -C "$dest" remote add origin "$src"
+          if git -C "$dest" fetch --depth 1 origin "$ref" >/dev/null 2>&1; then
+            git -C "$dest" checkout --force --detach FETCH_HEAD >/dev/null 2>&1 && fetch_ok=1
+          fi
+        fi
+      else
+        if git -C "$dest" fetch --depth 1 origin "$ref" >/dev/null 2>&1; then
+          git -C "$dest" checkout --force --detach FETCH_HEAD >/dev/null 2>&1 && fetch_ok=1
+        fi
+      fi
+      if [[ "$fetch_ok" == "1" ]]; then
+        :
       else
         rm -rf "$dest"
         git clone "$src" "$dest" >/dev/null 2>&1 \

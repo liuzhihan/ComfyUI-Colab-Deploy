@@ -86,7 +86,7 @@ else:
     md("""
 ## 4. 一键部署（首次会安装依赖，约 3~8 分钟；之后换账号走快照/缓存会快很多）
 
-`bootstrap.sh` 会：探测运行时指纹 -> 找 Drive -> 同步 GitHub 上的 ComfyUI 与 13 个 custom_nodes -> 创建 `/content/venv`（继承 Colab 的 torch）-> 过滤安装依赖（固定用 pip，不重装 torch/numpy）-> 记录状态。
+`bootstrap.sh` 会：探测运行时指纹 -> 找 Drive -> 同步 GitHub 上的 ComfyUI 与 14 个 custom_nodes -> 创建 `/content/venv`（继承 Colab 的 torch）-> 过滤安装依赖（固定用 pip，不重装 torch/numpy）-> 记录状态。
 
 可选：如果你在 GitHub 仓库里提交了 `configs/version.lock.json`，所有账号会按同一组 commit 检出，环境完全一致。
 

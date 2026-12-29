@@ -3,7 +3,7 @@
 在 Google Colab（Python 3 / T4 GPU / 运行时 2026.10）上，用**多个 Google 账号轮换**快速拉起同一套 ComfyUI 环境。
 
 ```
-GitHub（ComfyUI 源码 + 13 个 custom_nodes + 脚本 + 配置）
+GitHub（ComfyUI 源码 + 14 个 custom_nodes + 脚本 + 配置）
         │  git clone / fetch（每个新会话只拉小文件，几十秒）
         ▼
 Colab 临时运行时（/content/ComfyUI + /content/venv，每次会话清空）
@@ -32,7 +32,7 @@ ComfyUI-Colab-Deploy
 ├── ComfyUI-Colab.ipynb          # 在 Colab 里打开这个，从上到下运行
 ├── configs/
 │   ├── colab.env                # 运行参数（账号标签、端口、隧道、运行时指纹…）
-│   ├── version.json             # ComfyUI + 13 个 custom_nodes 的仓库地址
+│   ├── version.json             # ComfyUI + 14 个 custom_nodes 的仓库地址
 │   ├── version.lock.json        # 可选：pin_versions.sh 生成的 commit 锁定
 │   └── models_manifest.json     # 模型清单（目标路径 / 下载 URL / sha256）
 ├── requirements/requirements-colab.txt   # 节点 requirements 之外统一控制的额外包
@@ -217,6 +217,7 @@ bash scripts/sync_models.sh --verify    # 只校验已有文件
 | 节点报 `numpy` 版本不兼容 | 确认没有把 numpy 装进 `/content/venv`；`req_tool.py` 已过滤 numpy。若确实需要改版本，在 `requirements-colab.txt` 里显式写并调整过滤逻辑 |
 | `trycloudflare.com` 链接打不开 | 隧道进程挂了：`bash scripts/launch.sh --stop && bash scripts/launch.sh`；或看 `Accounts/<acc>/logs/cloudflared.log` |
 | ComfyUI 启动超时 | 看 `Accounts/<acc>/logs/comfyui.log` 最后 40 行；常见是节点缺依赖，单独重跑 `install_dependencies.sh --force` |
+| KSampler 报缺少采样器 `deis_2m` / `res_2m` | 这是 RES4LYF 节点注册的采样器名（不是 ComfyUI 内置）。`version.json` 已加入 `RES4LYF`，跑一次 `restore.sh`（或 `bootstrap.sh`）后重启 `launch.sh`；日志里应有 `[OK] RES4LYF @ ...` 和 `(RES4LYF) Importing beta samplers.` |
 | 想只在本机看（不开公网） | `TUNNEL=none bash scripts/launch.sh` |
 | GitHub 仓库 URL 有误 | `bash scripts/doctor.sh --check-urls` 会逐个 `git ls-remote` 检查 `version.json` 里 14 个仓库 |
 

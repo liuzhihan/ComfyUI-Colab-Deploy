@@ -271,6 +271,22 @@ for n in cfg.get("_skip_install_py", []):
 PY
 }
 
+# 读取 version.json 里某个仓库的 sparse_exclude（每行一个目录名）。
+# 用途：像 RES4LYF 这种仓库自带 200MB+ 的 example_workflows/workflows 图片，
+# 但运行只要几 MB 的 .py —— 浅取时用 partial clone + sparse-checkout 跳过这些目录。
+repo_sparse_exclude() {
+  "$PY_BIN" - "$REPO_ROOT/configs/version.json" "$1" <<'PY' | tr -d '\r'
+import json, sys
+cfg = json.load(open(sys.argv[1], encoding="utf-8"))
+name = sys.argv[2]
+for r in [cfg.get("comfyui", {})] + list(cfg.get("custom_nodes", [])):
+    if r.get("name") == name:
+        for p in r.get("sparse_exclude", []) or []:
+            print(p)
+        break
+PY
+}
+
 manifest_hash() {
   {
     cat "$REPO_ROOT/configs/version.json"
