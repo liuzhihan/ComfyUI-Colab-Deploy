@@ -28,6 +28,14 @@
       "url": "https://huggingface.co/Bingsu/adetailer/resolve/main/face_yolov8n.pt",
       "sha256": "70b640f8f60b1cf0dcc72f30caf3da9495eb2fb6509da48c53374ad6806e6a9c",
       "size": 6230011
+    },
+    {
+      "name": "bfs_head_v1.1_qwen_2.1.safetensors",
+      "target": "loras/bfs_head_v1.1_qwen_2.1.safetensors",
+      "url": "https://huggingface.co/Alissonerdx/BFS-Best-Face-Swap/resolve/main/bfs_head_v1.1_qwen_2.1.safetensors",
+      "sha256": "d1d748d5601077f3b6d05766f6823510e901970d916afa404a97e85dc92fa88e",
+      "size": 260096144,
+      "note": "BFS Head Swap V1.1 LoRA for Qwen Image 2.1（放 Models/loras/，strength 1.0）"
     }
   ],
   "model_dirs": [
