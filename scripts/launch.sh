@@ -87,20 +87,39 @@ if [[ -n "$EXISTING" && "$MODE" != "fg" ]]; then
 fi
 
 # ---------- cloudflared 二进制 ----------
+# Drive 挂载点（/content/drive）在 Colab 里是 noexec 的，二进制放在 Drive 上会
+# `Permission denied`。所以 cloudflared 一律装到本地可执行目录（默认 /content/.comfy-bin），
+# Drive 上的 BIN_DIR 只当下载缓存：本地没有时从 Drive 拷过来 chmod +x，或者重新下载。
+CF_LOCAL_DIR="${COMFY_BIN_DIR:-/content/.comfy-bin}"
 ensure_cloudflared() {
-  local bin="$BIN_DIR/cloudflared"
-  if [[ -x "$bin" ]]; then
-    printf '%s' "$bin"
+  local local_bin="$CF_LOCAL_DIR/cloudflared"
+  local cached_bin="$BIN_DIR/cloudflared"
+  mkdir -p "$CF_LOCAL_DIR" 2>/dev/null || true
+  if [[ -x "$local_bin" ]] && "$local_bin" --version >/dev/null 2>&1; then
+    printf '%s' "$local_bin"
     return 0
   fi
+  # 从 Drive 缓存拷一份（Drive 是 noexec，不能直接跑，必须拷到本地）
+  if [[ -f "$cached_bin" ]]; then
+    cp -f "$cached_bin" "$local_bin.tmp" 2>/dev/null && chmod +x "$local_bin.tmp" 2>/dev/null \
+      && mv -f "$local_bin.tmp" "$local_bin" 2>/dev/null \
+      && "$local_bin" --version >/dev/null 2>&1 \
+      && { printf '%s' "$local_bin"; return 0; }
+    rm -f "$local_bin.tmp"
+  fi
   require_cmd curl
-  log "下载 cloudflared 到 $bin ..."
-  curl -fsSL --retry 3 --retry-delay 2 -m 180 -o "$bin.tmp" \
+  log "下载 cloudflared 到 $local_bin ..."
+  curl -fsSL --retry 3 --retry-delay 2 -m 180 -o "$local_bin.tmp" \
     "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64" \
-    || { rm -f "$bin.tmp"; return 1; }
-  chmod +x "$bin.tmp"
-  mv -f "$bin.tmp" "$bin"
-  printf '%s' "$bin"
+    || { rm -f "$local_bin.tmp"; return 1; }
+  chmod +x "$local_bin.tmp"
+  mv -f "$local_bin.tmp" "$local_bin"
+  "$local_bin" --version >/dev/null 2>&1 || { rm -f "$local_bin"; return 1; }
+  # 顺手在 Drive 存一份缓存，下次新会话直接拷（不直接从 Drive 执行）
+  if [[ -d "$BIN_DIR" && -w "$BIN_DIR" ]]; then
+    cp -f "$local_bin" "$cached_bin" 2>/dev/null && chmod +x "$cached_bin" 2>/dev/null || true
+  fi
+  printf '%s' "$local_bin"
 }
 
 # ---------- ComfyUI 启动参数 ----------
