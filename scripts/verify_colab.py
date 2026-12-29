@@ -97,6 +97,7 @@ def main():
             print("%-12s %s" % (mod, getattr(m, "__version__", "?")))
         except Exception as e:
             print("%-12s MISSING (%s)" % (mod, e))
+            fail(problems, "%s 无法导入：%s" % (mod, e))
 
     section("Colab 环境变量")
     for key in ("COLAB_GPU", "COLAB_TPU_ADDR", "COLAB_RELEASE_TAG", "COLAB_JUPYTER_IP"):
