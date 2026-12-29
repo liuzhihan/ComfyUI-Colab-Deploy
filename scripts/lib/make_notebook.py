@@ -134,28 +134,34 @@ print(output.eval_js('google.colab.kernel.proxyPort(8188)'))
 !bash {REPO_DIR}/scripts/launch.sh
 """),
     md("""
-## 6. 自检（把输出贴回来排查用）
+## 6. 自检（运行环境、模型、节点、版本锁和 API）
+
+会检查 GPU/torch、Drive、14 个模型、16 个版本锁、15 个 custom_nodes、`deis_2m` 采样器和 `comfyui-rb-bridge` 节点。
 """),
     code("""
 %cd /content/ComfyUI-Colab-Deploy
 !python3 {REPO_DIR}/scripts/verify_colab.py
 """),
     md("""
-## 7. 可选：把当前账号状态备份到 Drive（工作流 JSON、节点配置、版本 lock）
+## 7. 备份工作流/配置，并创建运行时快照
+
+`backup.sh` 把工作流 JSON、节点配置和脚本保存到 Drive 的 `Backup/`；`snapshot.sh` 把已安装的 ComfyUI 与 custom_nodes 保存到 Drive 的 `Runtime/snapshots/`，供新账号加 `--from-snapshot` 加速恢复。
 """),
     code("""
 %cd /content/ComfyUI-Colab-Deploy
 !bash {REPO_DIR}/scripts/backup.sh
+!bash {REPO_DIR}/scripts/snapshot.sh
 """),
     md("""
-## 8. 可选：固定版本（推荐在环境跑通后做一次）
+## 8. 检查版本锁（只读，不改文件）
 
-把当前所有仓库的 commit 写进 `configs/version.lock.json`，然后提交回 GitHub；之后所有账号都按 lock 检出同一版本。
+`configs/version.lock.json` 已经固定了 16 个仓库的 commit。本单元格只检查上游默认分支有没有新提交，不会修改文件，也不需要 GitHub 凭据。
+
+如果提示有 `changed`，只说明上游出现了新提交；当前这套已验证的环境仍按 lock 使用，不需要立刻升级。
 """),
     code("""
 %cd /content/ComfyUI-Colab-Deploy
-!bash {REPO_DIR}/scripts/pin_versions.sh
-!cd {REPO_DIR} && git add configs/version.lock.json && git commit -m "chore: pin versions" && git push
+!bash {REPO_DIR}/scripts/pin_versions.sh --check || echo "版本锁与上游 HEAD 有差异；当前环境继续使用已固定的 lock，无需提交或升级"
 """),
     md("""
 ## 9. 换账号 / 重开会话时的最小操作
@@ -163,6 +169,8 @@ print(output.eval_js('google.colab.kernel.proxyPort(8188)'))
 新会话只需要跑：**第 1 格（挂载） -> 第 2 格（拉脚本） -> 第 4 格（bootstrap） -> 第 5 格（launch）**。
 
 `bootstrap.sh` 会检测 `Drive/Runtime/state/py313_torch211/manifest.sha256` 与当前清单是否一致：一致就跳过 pip 安装，只做 git 同步（几十秒）。
+
+如果第 7 步创建了匹配的快照，可以把第 4 格改成 `bash scripts/bootstrap.sh --from-snapshot`；快照版本不匹配时会自动回退 GitHub 同步。快照不包含 venv 和模型，首次会话仍会按 wheelhouse 清单安装依赖并下载模型。
 
 停止：`!bash {REPO_DIR}/scripts/launch.sh --stop`
 """),

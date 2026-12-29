@@ -33,7 +33,7 @@ ComfyUI-Colab-Deploy
 ├── configs/
 │   ├── colab.env                # 运行参数（账号标签、端口、隧道、运行时指纹…）
 │   ├── version.json             # ComfyUI + 15 个 custom_nodes 的仓库地址
-│   ├── version.lock.json        # 可选：pin_versions.sh 生成的 commit 锁定
+│   ├── version.lock.json        # 16 个仓库的 commit 锁定（保证所有账号一致）
 │   └── models_manifest.json     # 模型清单（目标路径 / 下载 URL / sha256）
 ├── requirements/requirements-colab.txt   # 节点 requirements 之外统一控制的额外包
 ├── scripts/
@@ -46,7 +46,7 @@ ComfyUI-Colab-Deploy
 │   ├── pin_versions.sh          # 写 version.lock.json
 │   ├── doctor.sh                # 体检（可加 --check-urls）
 │   ├── sync_models.sh           # 按 models_manifest 下载缺失模型 + sha256 校验
-│   ├── verify_colab.py          # Colab 端环境/HTTP 自检
+│   ├── verify_colab.py          # Colab 端环境/模型/节点/API 自检
 │   ├── upload_repo.sh           # 首次把仓库推到 GitHub（需要 GITHUB_TOKEN）
 │   └── lib/{common.sh, req_tool.py, make_notebook.py}
 └── .gitattributes / .gitignore
@@ -101,16 +101,15 @@ text_encoders/qwen3vl_8b_int8_convrot.safetensors
 ultralytics/bbox/face_yolov8n.pt
 ```
 
-`configs/models_manifest.json` 已填好这 4 个的 HuggingFace 直链、文件大小和 sha256，`bash scripts/sync_models.sh` 会按清单下载并校验。
+`configs/models_manifest.json` 已填好 14 个模型的 HuggingFace 直链、文件大小和 sha256，`bash scripts/sync_models.sh` 会按清单下载并校验。
 
-### 3. 固定版本（推荐环境跑通后做一次）
+### 3. 检查版本锁
 
 ```bash
-bash scripts/pin_versions.sh      # 写入 configs/version.lock.json
-git add configs/version.lock.json && git commit -m "pin versions" && git push
+bash scripts/pin_versions.sh --check   # 只读：检查上游 HEAD 是否移动，不修改 lock
 ```
 
-之后所有账号按 lock 里的 commit 检出；想升级时重跑 `pin_versions.sh` 再提交。
+`configs/version.lock.json` 已经固定了 16 个仓库的 commit，所有账号都按 lock 检出。`--check` 显示 `changed` 只表示上游有新提交；不要为了追新而改动已经跑通的环境。确认需要升级时再执行 `bash scripts/pin_versions.sh`，检查差异、提交并测试。
 
 ## 日常使用（每个账号 / 每次新会话）
 
