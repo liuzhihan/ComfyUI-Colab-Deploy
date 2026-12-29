@@ -22,7 +22,21 @@ load_env
 detect_runtime
 resolve_master --create
 setup_paths
+
+# 安全护栏：主目录是刚新建的空目录时给出醒目提醒。
+# 其它账号（B/C）如果没把主账号共享的 AI_ComfyUI_Master 加为“我的云端硬盘”快捷方式，
+# resolve_master --create 会在本账号自己的 Drive 里新建一个空主目录，导致 wheelhouse/模型全部找不到。
+NEW_MASTER=0
+[[ -d "$MASTER_DIR/Runtime" ]] || NEW_MASTER=1
 ensure_dirs
+if [[ "$NEW_MASTER" == "1" ]]; then
+  warn "=================================================================="
+  warn "主目录 $MASTER_DIR 是刚新建的空目录（没有 Runtime/state、没有 wheelhouse）。"
+  warn "如果你不是第一个部署的账号（A 已经建过 AI_ComfyUI_Master），说明你还没把"
+  warn "主账号共享的 AI_ComfyUI_Master 加为“我的云端硬盘”根目录的快捷方式。"
+  warn "现在按 Ctrl-C / 停止此单元格，先处理共享，再重新运行 bootstrap。"
+  warn "=================================================================="
+fi
 mark_session
 
 log "仓库：$REPO_ROOT"

@@ -27,6 +27,8 @@ setup_paths
 ensure_dirs
 
 WANT_HASH="$(manifest_hash)"
+STATE_WAS_CURRENT=0
+state_is_current "$WANT_HASH" && STATE_WAS_CURRENT=1
 
 if [[ "$FORCE" != "1" ]] && state_is_current "$WANT_HASH" && [[ -x "$VENV_DIR/bin/python" || -x "$VENV_DIR/Scripts/python.exe" ]] && [[ -f "$COMFY_HOME/main.py" ]]; then
   ok "依赖已是当前清单（$WANT_HASH），跳过安装。需要重装用 --force"
@@ -157,7 +159,9 @@ cat "$LOG_DIR/import-check.log"
 ok "关键依赖 import 通过"
 
 # ---------- 8) 把 venv 里新增的 wheel 复制到 Drive wheelhouse ----------
-if [[ "$WHEELHOUSE_SYNC" == "1" ]]; then
+if [[ "$WHEELHOUSE_SYNC" == "1" && "$STATE_WAS_CURRENT" == "1" && "$FORCE" != "1" ]]; then
+  ok "Drive 上已有当前清单的 wheelhouse 状态（$WANT_HASH），跳过 wheel 同步"
+elif [[ "$WHEELHOUSE_SYNC" == "1" ]]; then
   # pip 的 HTTP 缓存不保留 .whl 文件名，不能直接喂给 --find-links。
   # 改用“从安装日志里抽出 包==版本，按已装版本用 pip download --no-deps”落盘；
   # 已经装进 venv 的包从日志里逐行解析，只下 wheel（不重装），失败不致命。
