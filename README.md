@@ -3,7 +3,7 @@
 在 Google Colab（Python 3 / T4 GPU / 运行时 2026.10）上，用**多个 Google 账号轮换**快速拉起同一套 ComfyUI 环境。
 
 ```
-GitHub（ComfyUI 源码 + 15 个 custom_nodes + 脚本 + 配置；其中 1 个兼容性停用）
+GitHub（ComfyUI 源码 + 14 个 custom_nodes + 脚本 + 配置）
         │  git clone / fetch（每个新会话只拉小文件，几十秒）
         ▼
 Colab 临时运行时（/content/ComfyUI + /content/venv，每次会话清空）
@@ -32,8 +32,8 @@ ComfyUI-Colab-Deploy
 ├── ComfyUI-Colab.ipynb          # 在 Colab 里打开这个，从上到下运行
 ├── configs/
 │   ├── colab.env                # 运行参数（账号标签、端口、隧道、运行时指纹…）
-│   ├── version.json             # ComfyUI + 15 个 custom_nodes 的地址与停用配置
-│   ├── version.lock.json        # 16 个仓库的 commit 锁定（保证所有账号一致）
+│   ├── version.json             # ComfyUI + 14 个 custom_nodes 的地址
+│   ├── version.lock.json        # 15 个仓库的 commit 锁定（保证所有账号一致）
 │   └── models_manifest.json     # 模型清单（目标路径 / 下载 URL / sha256）
 ├── requirements/requirements-colab.txt   # 节点 requirements 之外统一控制的额外包
 ├── scripts/
@@ -109,7 +109,7 @@ ultralytics/bbox/face_yolov8n.pt
 bash scripts/pin_versions.sh --check   # 只读：检查上游 HEAD 是否移动，不修改 lock
 ```
 
-`configs/version.lock.json` 已经固定了 16 个仓库的 commit，所有账号都按 lock 检出。`--check` 显示 `changed` 只表示上游有新提交；不要为了追新而改动已经跑通的环境。确认需要升级时再执行 `bash scripts/pin_versions.sh`，检查差异、提交并测试。
+`configs/version.lock.json` 已经固定了 15 个仓库的 commit，所有账号都按 lock 检出。`--check` 显示 `changed` 只表示上游有新提交；不要为了追新而改动已经跑通的环境。确认需要升级时再执行 `bash scripts/pin_versions.sh`，检查差异、提交并测试。
 
 ## 日常使用（每个账号 / 每次新会话）
 
@@ -229,7 +229,7 @@ bash scripts/sync_models.sh --verify    # 只校验已有文件
 | `loca.lt` 打开显示 “Tunnel website ahead!” 511 | 正常：loca.lt 的反滥用提示页，把页面上显示的 IP 填进输入框（或直接点 `endpoint-ip` 复制）。这个 IP 就是 `launch.sh` 打印的 `Tunnel Endpoint IP`；同一浏览器 7 天内只需填一次。脚本/API 调用方可以带 `bypass-tunnel-reminder` 请求头跳过 |
 | `loca.lt` 提示 502 / 连接很慢 | localtunnel 免费服务端有并发限制，`LT_CONNS`（默认 8）是客户端并发隧道数；也可以临时切换：`TUNNEL=cloudflared bash scripts/launch.sh` |
 | ComfyUI 启动超时 | 看 `Accounts/<acc>/logs/comfyui.log` 最后 40 行；常见是节点缺依赖，单独重跑 `install_dependencies.sh --force` |
-| 运行工作流报 `cache_key_set` / `KeyError` / `Event loop is closed` | 旧版 `ComfyUI-LG_HotReload` 与当前 ComfyUI 缓存不兼容。`version.json` 已将该节点标记为 `disabled`，重新跑 `restore.sh` 并重启后应以 `.disabled` 目录保留且不加载 |
+| 运行工作流报 `cache_key_set` / `KeyError` / `Event loop is closed` | 旧版 `ComfyUI-LG_HotReload` 与当前 ComfyUI 缓存不兼容；该节点已从部署清单彻底移除。更新仓库后重跑 `restore.sh` 并重启，脚本会清理正常目录和 `.disabled` 残留 |
 | KSampler 报缺少采样器 `deis_2m` / `res_2m` | 这是 RES4LYF 节点注册的采样器名（不是 ComfyUI 内置）。`version.json` 已加入 `RES4LYF`，跑一次 `restore.sh`（或 `bootstrap.sh`）后重启 `launch.sh`；日志里应有 `[OK] RES4LYF @ ...` 和 `(RES4LYF) Importing beta samplers.` |
 | 想只在本机看（不开公网） | `TUNNEL=none bash scripts/launch.sh` |
 | 隧道进程状态/URL | `bash scripts/launch.sh --status`（同时列出 cloudflared 与 localtunnel 两个 URL 及 Endpoint IP） |

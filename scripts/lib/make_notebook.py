@@ -86,9 +86,9 @@ else:
     md("""
 ## 4. 一键部署（首次会安装依赖，约 3~8 分钟；之后换账号走快照/缓存会快很多）
 
-`bootstrap.sh` 会：探测运行时指纹 -> 找 Drive -> 同步 GitHub 上的 ComfyUI 与 15 个 custom_nodes -> 创建 `/content/venv`（继承 Colab 的 torch）-> 过滤安装依赖（固定用 pip，不重装 torch/numpy）-> 记录状态。
+`bootstrap.sh` 会：探测运行时指纹 -> 找 Drive -> 同步 GitHub 上的 ComfyUI 与 14 个 custom_nodes -> 创建 `/content/venv`（继承 Colab 的 torch）-> 过滤安装依赖（固定用 pip，不重装 torch/numpy）-> 记录状态。
 
-`ComfyUI-LG_HotReload` 仍按版本锁保留，但默认改名为 `.disabled` 不加载。它当前的缓存 monkey patch 会让新版 ComfyUI 在运行工作流时触发 `cache_key_set KeyError`；停用它不影响工作流和采样器。
+`ComfyUI-LG_HotReload` 已彻底移除，因为它的缓存 monkey patch 会让新版 ComfyUI 在运行工作流时触发 `cache_key_set KeyError`。恢复脚本会同时清理旧目录和 `.disabled` 残留。
 
 可选：如果你在 GitHub 仓库里提交了 `configs/version.lock.json`，所有账号会按同一组 commit 检出，环境完全一致。
 
@@ -138,7 +138,7 @@ print(output.eval_js('google.colab.kernel.proxyPort(8188)'))
     md("""
 ## 6. 自检（运行环境、模型、节点、版本锁和 API）
 
-会检查 GPU/torch、Drive、14 个模型、16 个版本锁、15 个 custom_nodes（其中 `ComfyUI-LG_HotReload` 必须保持 disabled）、`deis_2m` 采样器和 `comfyui-rb-bridge` 节点。
+会检查 GPU/torch、Drive、14 个模型、15 个版本锁、14 个 custom_nodes（并确认 `ComfyUI-LG_HotReload` 无残留）、`deis_2m` 采样器和 `comfyui-rb-bridge` 节点。
 """),
     code("""
 %cd /content/ComfyUI-Colab-Deploy
@@ -157,7 +157,7 @@ print(output.eval_js('google.colab.kernel.proxyPort(8188)'))
     md("""
 ## 8. 检查版本锁（只读，不改文件）
 
-`configs/version.lock.json` 已经固定了 16 个仓库的 commit。本单元格只检查上游默认分支有没有新提交，不会修改文件，也不需要 GitHub 凭据。
+`configs/version.lock.json` 已经固定了 15 个仓库的 commit。本单元格只检查上游默认分支有没有新提交，不会修改文件，也不需要 GitHub 凭据。
 
 如果提示有 `changed`，只说明上游出现了新提交；当前这套已验证的环境仍按 lock 使用，不需要立刻升级。
 """),

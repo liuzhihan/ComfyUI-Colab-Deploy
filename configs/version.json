@@ -21,13 +21,6 @@
     { "name": "ComfyUI_essentials", "url": "https://github.com/cubiq/ComfyUI_essentials.git", "ref": "" },
     { "name": "ComfyUI_Comfyroll_CustomNodes", "url": "https://github.com/Suzie1/ComfyUI_Comfyroll_CustomNodes.git", "ref": "" },
     { "name": "Derfuu_ComfyUI_ModdedNodes", "url": "https://github.com/derfuu/Derfuu_ComfyUI_ModdedNodes.git", "ref": "" },
-    {
-      "name": "ComfyUI-LG_HotReload",
-      "url": "https://github.com/LAOGOU-666/ComfyUI-LG_HotReload.git",
-      "ref": "",
-      "disabled": true,
-      "note": "固定版本但不加载：其 set_prompt monkey patch 与当前 ComfyUI 缓存不兼容，会触发 cache_key_set KeyError"
-    },
     { "name": "ComfyUI-KJNodes", "url": "https://github.com/kijai/ComfyUI-KJNodes.git", "ref": "" },
     { "name": "ComfyUI-Manager", "url": "https://github.com/ltdrdata/ComfyUI-Manager.git", "ref": "" },
     {

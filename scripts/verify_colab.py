@@ -155,8 +155,8 @@ def main():
         print("lock:", lock_path)
         print("generated_at:", lock.get("generated_at", "(unknown)"))
         print("pinned repos:", len(resolved))
-        if len(resolved) < 16:
-            fail(problems, "version.lock.json 只有 %d 个仓库，预期至少 16 个" % len(resolved))
+        if len(resolved) < 15:
+            fail(problems, "version.lock.json 只有 %d 个仓库，预期至少 15 个" % len(resolved))
     except Exception as e:
         resolved = {}
         fail(problems, "读取 version.lock.json 失败：%s" % e)
@@ -198,30 +198,17 @@ def main():
     section("Custom Nodes")
     nodes_dir = "/content/ComfyUI/custom_nodes"
     custom_nodes = [name for name in resolved if name != "ComfyUI"]
-    version_path = os.path.join(REPO_ROOT, "configs", "version.json")
-    try:
-        version_cfg = json.load(open(version_path, encoding="utf-8"))
-        disabled_nodes = {
-            node["name"] for node in version_cfg.get("custom_nodes", []) if node.get("disabled")
-        }
-    except Exception as e:
-        disabled_nodes = set()
-        fail(problems, "读取 version.json 的停用节点失败：%s" % e)
     missing_nodes = []
     for name in custom_nodes:
-        active = os.path.isdir(os.path.join(nodes_dir, name))
-        parked = os.path.isdir(os.path.join(nodes_dir, name + ".disabled"))
-        if name in disabled_nodes:
-            correct = parked and not active
-            print("[%s] %s (disabled)" % ("OK" if correct else "FAIL", name))
-            if not correct:
-                fail(problems, "%s 应处于 .disabled 状态" % name)
-        else:
-            print("[%s] %s" % ("OK" if active else "MISSING", name))
-        if name not in disabled_nodes and not active:
+        exists = os.path.isdir(os.path.join(nodes_dir, name))
+        print("[%s] %s" % ("OK" if exists else "MISSING", name))
+        if not exists:
             missing_nodes.append(name)
     if missing_nodes:
         fail(problems, "缺少 %d 个节点目录：%s" % (len(missing_nodes), ", ".join(missing_nodes)))
+    for removed_name in ("ComfyUI-LG_HotReload", "ComfyUI-LG_HotReload.disabled"):
+        if os.path.exists(os.path.join(nodes_dir, removed_name)):
+            fail(problems, "废弃节点仍有残留：%s" % removed_name)
 
     section("ComfyUI HTTP")
     port = int(setting(env, "PORT", "8188"))
@@ -252,9 +239,9 @@ def main():
     try:
         status, data = get_json(base + "/api/object_info/HotReload_Terminal")
         if "HotReload_Terminal" in data:
-            fail(problems, "ComfyUI-LG_HotReload 仍被加载，应保持 disabled")
+            fail(problems, "ComfyUI-LG_HotReload 已移除，但仍在 ComfyUI 中加载")
     except Exception as e:
-        fail(problems, "检查 ComfyUI-LG_HotReload 停用状态失败：%s" % e)
+        fail(problems, "检查 ComfyUI-LG_HotReload 移除状态失败：%s" % e)
 
     section("磁盘")
     for path in ("/content", "/content/drive/MyDrive"):

@@ -19,24 +19,18 @@ ensure_dirs
 
 require_cmd git
 
-# version.json 里 disabled=true 的节点保留固定版本，但改成 ComfyUI 会跳过的
-# `<name>.disabled` 目录。快照恢复和 git 恢复都执行同一套规则。
-disable_configured_nodes() {
-  local name active disabled
-  while IFS= read -r name; do
-    [[ -z "$name" ]] && continue
-    active="$COMFY_HOME/custom_nodes/$name"
-    disabled="$active.disabled"
-    if [[ -d "$active" ]]; then
-      rm -rf -- "$disabled"
-      mv -- "$active" "$disabled"
-      ok "已停用节点：$name（保留在 $disabled，不参与 ComfyUI 启动）"
-    elif [[ -d "$disabled" ]]; then
-      ok "节点已停用：$name"
-    else
-      warn "配置要求停用节点，但找不到目录：$name"
-    fi
-  done < <(read_disabled_repos)
+# 已从部署清单移除的节点。无论从旧快照还是已有 /content 恢复，都清掉残留。
+remove_retired_nodes() {
+  local removed=0
+  if [[ -d "$COMFY_HOME/custom_nodes/ComfyUI-LG_HotReload" ]]; then
+    rm -rf -- "$COMFY_HOME/custom_nodes/ComfyUI-LG_HotReload"
+    removed=1
+  fi
+  if [[ -d "$COMFY_HOME/custom_nodes/ComfyUI-LG_HotReload.disabled" ]]; then
+    rm -rf -- "$COMFY_HOME/custom_nodes/ComfyUI-LG_HotReload.disabled"
+    removed=1
+  fi
+  [[ "$removed" == "1" ]] && ok "已清理废弃节点：ComfyUI-LG_HotReload"
 }
 
 # 快照恢复：Drive/Runtime/snapshots/<runtime>/latest.tar + latest.manifest
@@ -63,7 +57,7 @@ try_snapshot_restore() {
   mkdir -p "$(dirname "$COMFY_HOME")"
   tar -C "$(dirname "$COMFY_HOME")" -xzf "$SNAPSHOT_DIR/$tar_name" || { warn "快照解压失败，回退 git"; return 1; }
   [[ -f "$COMFY_HOME/main.py" ]] || { warn "快照里没有 main.py，回退 git"; return 1; }
-  disable_configured_nodes
+  remove_retired_nodes
   ok "已从快照恢复：$COMFY_HOME"
   return 0
 }
@@ -197,7 +191,7 @@ while IFS=$'\t' read -r name url ref; do
   fi
 done < <(read_repos)
 
-disable_configured_nodes
+remove_retired_nodes
 
 # custom_nodes 里如果存在旧版残留目录（不在清单里的），保留不动，避免误删用户自己装的节点
 ok "代码恢复完成：$COMFY_HOME"
