@@ -1,0 +1,36 @@
+{
+  "_comment": "ref 留空 = 跟随上游默认分支；跑 scripts/pin_versions.sh 会把解析出的 commit 写进 version.lock.json，之后所有账号都按 lock 走，保证环境一致。",
+  "comfyui": {
+    "name": "ComfyUI",
+    "url": "https://github.com/comfyanonymous/ComfyUI.git",
+    "ref": ""
+  },
+  "custom_nodes": [
+    { "name": "Goohaitools-comfyui", "url": "https://github.com/goohai/Goohaitools-comfyui.git", "ref": "" },
+    { "name": "ComfyUI-Easy-Use", "url": "https://github.com/yolain/ComfyUI-Easy-Use.git", "ref": "" },
+    { "name": "ComfyUI-Impact-Pack", "url": "https://github.com/ltdrdata/ComfyUI-Impact-Pack.git", "ref": "" },
+    { "name": "ComfyUI-Impact-Subpack", "url": "https://github.com/ltdrdata/ComfyUI-Impact-Subpack.git", "ref": "" },
+    {
+      "name": "Comfyui-Qwen-Image-2.1-BlockCache-T8",
+      "url": "https://github.com/T8mars/Comfyui-Qwen-Image-2.1-BlockCache-T8.git",
+      "ref": "",
+      "note": "你规划里的 Qwen-Image-BlockCache，上游仓库名是 Comfyui-Qwen-Image-2.1-BlockCache-T8（作者 T8mars）"
+    },
+    { "name": "rgthree-comfy", "url": "https://github.com/rgthree/rgthree-comfy.git", "ref": "" },
+    { "name": "ComfyMath", "url": "https://github.com/evanspearman/ComfyMath.git", "ref": "" },
+    { "name": "ComfyUI_essentials", "url": "https://github.com/cubiq/ComfyUI_essentials.git", "ref": "" },
+    { "name": "ComfyUI_Comfyroll_CustomNodes", "url": "https://github.com/Suzie1/ComfyUI_Comfyroll_CustomNodes.git", "ref": "" },
+    { "name": "Derfuu_ComfyUI_ModdedNodes", "url": "https://github.com/derfuu/Derfuu_ComfyUI_ModdedNodes.git", "ref": "" },
+    {
+      "name": "ComfyUI-LG_HotReload",
+      "url": "https://github.com/LAOGOU-666/ComfyUI-LG_HotReload.git",
+      "ref": "",
+      "note": "你规划里的 LG_HotReload；上游目录名是 ComfyUI-LG_HotReload（作者 LAOGOU-666）"
+    },
+    { "name": "ComfyUI-KJNodes", "url": "https://github.com/kijai/ComfyUI-KJNodes.git", "ref": "" },
+    { "name": "ComfyUI-Manager", "url": "https://github.com/ltdrdata/ComfyUI-Manager.git", "ref": "" }
+  ],
+  "_skip_install_py": [
+    "ComfyUI-Impact-Pack"
+  ]
+}

@@ -1,0 +1,17 @@
+# Shell / Python 必须保持 LF，否则在 Linux/Colab 上会因为 CRLF 报 $'\r': command not found
+*.sh text eol=lf
+*.py text eol=lf
+*.json text eol=lf
+*.ipynb text eol=lf
+*.md text eol=lf
+*.env text eol=lf
+*.txt text eol=lf
+
+# 模型与二进制永远不要提交进仓库
+*.safetensors binary
+*.pt binary
+*.pth binary
+*.bin binary
+*.ckpt binary
+*.whl binary
+*.onnx binary

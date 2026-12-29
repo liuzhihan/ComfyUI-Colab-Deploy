@@ -1,0 +1,42 @@
+{
+  "_comment": "模型清单：restore 不会自动下载，只有 scripts/sync_models.sh 会用。target 相对 Drive 的 Models/ 目录。已经在 Drive 里的文件直接留着即可，清单只是为了让环境可复现、可修复。",
+  "models": [
+    {
+      "name": "qwen_image_2.1_int8_convrot.safetensors",
+      "target": "diffusion_models/qwen_image_2.1_int8_convrot.safetensors",
+      "url": "",
+      "sha256": "",
+      "note": "填上你的下载直链（HuggingFace / ModelScope 均可），留空则跳过"
+    },
+    {
+      "name": "qwen_image_2.1_vae_bf16.safetensors",
+      "target": "vae/qwen_image_2.1_vae_bf16.safetensors",
+      "url": "",
+      "sha256": ""
+    },
+    {
+      "name": "qwen3vl_8b_int8_convrot.safetensors",
+      "target": "text_encoders/qwen3vl_8b_int8_convrot.safetensors",
+      "url": "",
+      "sha256": ""
+    },
+    {
+      "name": "face_yolov8n.pt",
+      "target": "ultralytics/bbox/face_yolov8n.pt",
+      "url": "https://huggingface.co/Bingsu/adetailer/resolve/main/face_yolov8n.pt",
+      "sha256": ""
+    }
+  ],
+  "model_dirs": [
+    "checkpoints",
+    "loras",
+    "controlnet",
+    "embeddings",
+    "diffusion_models",
+    "vae",
+    "text_encoders",
+    "clip_vision",
+    "upscale_models",
+    "ultralytics/bbox"
+  ]
+}

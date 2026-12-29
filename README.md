@@ -1,0 +1,213 @@
+# ComfyUI-Colab-Deploy
+
+在 Google Colab（Python 3 / T4 GPU / 运行时 2026.10）上，用**多个 Google 账号轮换**快速拉起同一套 ComfyUI 环境。
+
+```
+GitHub（ComfyUI 源码 + 13 个 custom_nodes + 脚本 + 配置）
+        │  git clone / fetch（每个新会话只拉小文件，几十秒）
+        ▼
+Colab 临时运行时（/content/ComfyUI + /content/venv，每次会话清空）
+        │  按运行时指纹隔离，复用系统 torch 2.11.0+cu130 / Python 3.13.16
+        ▼
+Google Drive / AI_ComfyUI_Master（模型、wheelhouse、Runtime 状态/快照、输出、账号隔离目录、备份）
+```
+
+## 为什么换账号也能快
+
+Colab 每次会话本地盘都会清空，所以“快”不靠保留 `/content`，而靠三件事：
+
+1. **GitHub 只存代码**：ComfyUI + 节点每次 `git clone --depth 1` 或 `fetch --depth 1`，体积小、稳定、可回滚到 `version.lock.json` 里的 commit。
+2. **Drive 存大文件和状态**：
+   - `Models/`：模型只下一份，所有账号共用（ComfyUI 通过 `--models-directory` 直接读 Drive）。
+   - `wheelhouse/py313_torch211/`：依赖 wheel 缓存，第二个账号安装时走本地缓存。
+   - `Runtime/state/py313_torch211/manifest.sha256`：依赖清单指纹一致时直接跳过 pip。
+   - `Runtime/snapshots/py313_torch211/`：打包好的 ComfyUI 目录，`restore.sh --from-snapshot` 直接解压，跳过 git。
+   - `Accounts/<COMFY_ACCOUNT>/`：每个账号独立的 `user/input/logs`，互不覆盖工作流和设置。
+3. **不重装 torch / numpy**：`/content/venv` 用 `--system-site-packages` 继承 Colab 预装的 torch 2.11.0+cu130 / CUDA 13.0，只装 ComfyUI 和节点额外依赖。
+
+## 目录结构
+
+```
+ComfyUI-Colab-Deploy
+├── ComfyUI-Colab.ipynb          # 在 Colab 里打开这个，从上到下运行
+├── configs/
+│   ├── colab.env                # 运行参数（账号标签、端口、隧道、运行时指纹…）
+│   ├── version.json             # ComfyUI + 13 个 custom_nodes 的仓库地址
+│   ├── version.lock.json        # 可选：pin_versions.sh 生成的 commit 锁定
+│   └── models_manifest.json     # 模型清单（目标路径 / 下载 URL / sha256）
+├── requirements/requirements-colab.txt   # 节点 requirements 之外统一控制的额外包
+├── scripts/
+│   ├── bootstrap.sh             # 一键：restore + install
+│   ├── restore.sh               # GitHub -> /content/ComfyUI（可选 --from-snapshot）
+│   ├── install_dependencies.sh  # 建 venv、过滤 requirements、安装、写状态指纹、同步 wheelhouse
+│   ├── launch.sh                # 启动 ComfyUI（后台/--fg/--stop/--status）+ cloudflared
+│   ├── snapshot.sh              # 把 /content/ComfyUI 打成快照放 Drive
+│   ├── backup.sh                # 把工作流/配置/仓库打包到 Drive/Backup
+│   ├── pin_versions.sh          # 写 version.lock.json
+│   ├── doctor.sh                # 体检（可加 --check-urls）
+│   ├── sync_models.sh           # 按 models_manifest 下载缺失模型 + sha256 校验
+│   ├── verify_colab.py          # Colab 端环境/HTTP 自检
+│   ├── upload_repo.sh           # 首次把仓库推到 GitHub（需要 GITHUB_TOKEN）
+│   └── lib/{common.sh, req_tool.py, make_notebook.py}
+└── .gitattributes / .gitignore
+```
+
+Drive 侧（首次 `bootstrap.sh` 自动创建）：
+
+```
+MyDrive/AI_ComfyUI_Master
+├── Models/{checkpoints,loras,controlnet,embeddings,diffusion_models,vae,text_encoders,clip_vision,upscale_models,ultralytics/bbox}
+├── wheelhouse/py313_torch211/
+├── Runtime/{state/py313_torch211, snapshots/py313_torch211, sessions, mirrors, bin}
+├── Accounts/<COMFY_ACCOUNT>/{user,input,logs}
+├── Outputs/
+└── Backup/
+```
+
+## 一次性准备（主账号）
+
+### 1. 创建 GitHub 仓库并推送
+
+在 GitHub 建一个私有仓库 `ComfyUI-Colab-Deploy`，然后本地（或 Colab 终端）执行：
+
+```bash
+GITHUB_TOKEN=ghp_xxx bash scripts/upload_repo.sh OWNER/ComfyUI-Colab-Deploy
+```
+
+没有 token 也可以手动：
+
+```bash
+git init -b main
+git add -A && git commit -m "init"
+git remote add origin https://github.com/OWNER/ComfyUI-Colab-Deploy.git
+git push -u origin main
+```
+
+> 模型、venv、wheel、`__pycache__` 已被 `.gitignore` / `.gitattributes` 排除，不要提交进 GitHub。
+
+### 2. 放模型到 Drive
+
+把已有模型放到 `MyDrive/AI_ComfyUI_Master/Models/` 对应子目录：
+
+```
+diffusion_models/qwen_image_2.1_int8_convrot.safetensors
+vae/qwen_image_2.1_vae_bf16.safetensors
+text_encoders/qwen3vl_8b_int8_convrot.safetensors
+ultralytics/bbox/face_yolov8n.pt
+```
+
+`configs/models_manifest.json` 里已列好这 4 个目标路径；前 3 个的 `url`/`sha256` 留空，填上直链后可用 `bash scripts/sync_models.sh` 自动下载并校验。`face_yolov8n.pt` 已带 HuggingFace 地址。
+
+### 3. 固定版本（推荐环境跑通后做一次）
+
+```bash
+bash scripts/pin_versions.sh      # 写入 configs/version.lock.json
+git add configs/version.lock.json && git commit -m "pin versions" && git push
+```
+
+之后所有账号按 lock 里的 commit 检出；想升级时重跑 `pin_versions.sh` 再提交。
+
+## 日常使用（每个账号 / 每次新会话）
+
+1. 用浏览器登录该账号打开 `ComfyUI-Colab.ipynb`（从 GitHub 打开）。
+2. 运行时 -> 更改运行时类型：Python 3 + T4 GPU。
+3. 第 1 格：挂载 Drive。
+4. 第 2 格：改 `REPO_URL` 为你的仓库，拉取脚本（私有仓库用 Colab Secrets `GH_TOKEN`）。
+5. 第 4 格：`bash scripts/bootstrap.sh`。
+   - 首次：git clone + pip 安装（约 3~8 分钟），结束后状态指纹写到 Drive。
+   - 之后同账号/其它账号（清单没变）：跳过 pip，只 git 同步（几十秒）。
+6. 第 5 格：`bash scripts/launch.sh`，拿到 `https://xxxx.trycloudflare.com`。
+7. 用完：`bash scripts/launch.sh --stop`，或在 Colab 里“断开并删除运行时”。
+
+命令行等价：
+
+```bash
+COMFY_ACCOUNT=auto bash scripts/bootstrap.sh
+bash scripts/launch.sh
+bash scripts/launch.sh --status
+bash scripts/launch.sh --stop
+```
+
+## 多账号共享 Drive 的正确姿势
+
+主账号：右键 `AI_ComfyUI_Master` -> 共享 -> 输入其它 Google 账号邮箱 -> 权限选 **编辑者**（其它账号需要写 `Accounts/`、`Runtime/state/`、`wheelhouse/`、`Outputs/`）。
+
+其它账号：打开共享邮件里的链接 -> 在“共享给我”里右键 `AI_ComfyUI_Master` -> **添加快捷方式到“我的云端硬盘”**（根目录）。`resolve_master` 会找到 `/content/drive/MyDrive/AI_ComfyUI_Master` 这个快捷方式目录（Drive 在 Colab 里把快捷方式呈现为同名目录）。
+
+账号隔离：`COMFY_ACCOUNT="auto"` 时，每个账号第一次运行会在自己的 `MyDrive` 根目录生成 `.comfy_colab_account`（如 `acc_9f2a1c`），之后固定使用 `Accounts/acc_9f2a1c/{user,input,logs}`。想手动指定就 `COMFY_ACCOUNT=work bash scripts/launch.sh` 或在笔记本里 `echo work > /content/.comfy_account`。
+
+> **并发提示**：Google 账号轮换通常意味着旧会话已经到期；如果两个账号的 Colab 同时在跑，它们会共用同一份 `Models/`、`Outputs/`、`wheelhouse/`，`mark_session` 会打印 12 小时内启动过的其它账号作为提醒。`Runtime/state` 的写入是最后写入者生效，一般无碍，但不要让两个会话同时跑 `install_dependencies.sh --force`。
+
+## 运行时指纹
+
+`detect_runtime` 用当前 `python3` 算出 `py<主次版本>_torch<主次版本>`，你给的 Colab 2026.10 是：
+
+```
+Python 3.13.16 + torch 2.11.0+cu130 + CUDA 13.0 + Tesla T4  ->  py313_torch211
+```
+
+与 `configs/colab.env` 的 `EXPECTED_RUNTIME="py313_torch211"` 不一致时：
+
+- 默认 `STRICT_RUNTIME="0"`：只告警，并自动切到独立目录 `Runtime/.../py<xx>_torch<yy>`，不会污染旧环境；
+- `STRICT_RUNTIME="1"`：直接中止，强制你回到 2026.10 运行时。
+
+Colab 如果升级了运行时（比如 Python 3.14 / torch 2.14），改 `EXPECTED_RUNTIME` 或把 `STRICT_RUNTIME` 打开即可，旧账号的 wheelhouse/快照不会被误用。
+
+## 依赖安装规则（install_dependencies.sh）
+
+- venv：`/content/venv`，`python3 -m venv --system-site-packages`，继承系统 torch/torchvision/torchaudio/numpy。
+- 过滤：ComfyUI、各节点 `requirements.txt`、`requirements-colab.txt` 里的 `torch` / `torchvision` / `torchaudio` / `numpy` / `triton` / `nvidia-*` / `flash-attn` 一律跳过，不重装。
+- 替换：`opencv-python` / `opencv-contrib-python` -> `opencv-python-headless`（Colab 无显示器，避免 `libGL.so.1` 报错）。
+- 去重：按规范化包名跨文件去重，先出现的版本约束生效；过滤/去重/替换明细写到 `$VENV_DIR/.reqs/report.txt`。
+- 安装器：**固定用 venv 自带的 pip**。实测 uv 0.14 在 `--system-site-packages` 的 venv 里看不到系统 torch/numpy，会把 `torch 2.16.0+cpu` 装进 venv 覆盖 Colab 的 CUDA torch（`USE_UV` 字段保留但不再启用）。
+- 版本上限：`req_tool.py` 的 `EXTRA_CONSTRAINTS` 会给裸包名加保守上界（`tokenizers<1.0`、`transformers<6.0`、`diffusers<1.0`、`numba<0.70` 等），避免上游新主版本破坏 2026.10 运行时。
+- 缓存：pip HTTP 缓存在 `/content/.cache/pip`；`WHEELHOUSE_SYNC=1` 时安装结束后按日志里的 `包==版本` 用 `pip download --no-deps` 把 `.whl` 落到 `Drive/wheelhouse/py313_torch211/`（首次约 2~3 分钟；只想快点启动可设 `WHEELHOUSE_SYNC=0`）。
+- 复用：安装成功后写 `Drive/Runtime/state/py313_torch211/manifest.sha256`；下次清单哈希一致且 venv 存在则直接跳过。`--force` 强制重装。
+- 不跑节点 `install.py`（`RUN_INSTALL_PY=0`）。`ComfyUI-Impact-Pack/install.py` 会删掉自带 subpack 并下载 375MB SAM；它的 `requirements.txt` 已经由脚本安装。
+
+## 快照 / 缓存 加速（可选，但推荐）
+
+环境跑通后，在第一个账号里：
+
+```bash
+bash scripts/snapshot.sh          # 打包 /content/ComfyUI -> Drive/Runtime/snapshots/py313_torch211/
+bash scripts/snapshot.sh --list
+```
+
+其它账号新会话：
+
+```bash
+bash scripts/bootstrap.sh --from-snapshot   # 解压快照 + 检查/补装依赖（通常直接跳过 pip）
+```
+
+快照保留最近 3 份（`SNAPSHOT_KEEP`）。注意：快照只含 ComfyUI 代码和节点，不含 `/content/venv` 与模型；如果依赖清单变了，`install_dependencies.sh` 会按新清单补装。
+
+## 模型下载 / 校验
+
+```bash
+bash scripts/sync_models.sh --dry-run   # 看清单里哪些缺
+bash scripts/sync_models.sh             # 下载缺失的（断点续传，校验 sha256）
+bash scripts/sync_models.sh --verify    # 只校验已有文件
+```
+
+已存在的模型不会重下；`sha256` 留空的条目只检查文件存在。
+
+## 常见问题
+
+| 现象 | 原因 / 处理 |
+|---|---|
+| `找不到 Drive 目录 AI_ComfyUI_Master` | 没挂载 Drive，或其它账号没把共享文件夹添加快捷方式到“我的云端硬盘”根目录 |
+| 提示 `运行时指纹 ... 不一致` | Colab 运行时变了；确认运行时是 2026.10，或改 `EXPECTED_RUNTIME` |
+| `import torch` 失败 | 运行时选成了 CPU/TPU；改为 T4 GPU 后重开 |
+| 节点 import 报 `libGL.so.1` | 某个节点 requirements 写了 `opencv-python`；`req_tool.py` 已替换成 headless，重跑 `install_dependencies.sh --force` |
+| 节点报 `numpy` 版本不兼容 | 确认没有把 numpy 装进 `/content/venv`；`req_tool.py` 已过滤 numpy。若确实需要改版本，在 `requirements-colab.txt` 里显式写并调整过滤逻辑 |
+| `trycloudflare.com` 链接打不开 | 隧道进程挂了：`bash scripts/launch.sh --stop && bash scripts/launch.sh`；或看 `Accounts/<acc>/logs/cloudflared.log` |
+| ComfyUI 启动超时 | 看 `Accounts/<acc>/logs/comfyui.log` 最后 40 行；常见是节点缺依赖，单独重跑 `install_dependencies.sh --force` |
+| 想只在本机看（不开公网） | `TUNNEL=none bash scripts/launch.sh` |
+| GitHub 仓库 URL 有误 | `bash scripts/doctor.sh --check-urls` 会逐个 `git ls-remote` 检查 `version.json` 里 14 个仓库 |
+
+## 安全提醒
+
+- `cloudflared` quick tunnel 的 URL 是公开可达的，**没有鉴权**；知道链接的人可以提交任务、看输出。用完即 `--stop` 或断开 Colab 运行时。不要把 URL 发到公开群。
+- `GH_TOKEN` 只放 Colab Secrets 或本机环境变量，不要写进 `configs/`（`configs/colab.local.env`、`*.token` 已被 `.gitignore` 忽略）。
+- 共享 Drive 文件夹给其它账号时选“编辑者”；模型很大，不要给“查看者”以外的陌生账号。

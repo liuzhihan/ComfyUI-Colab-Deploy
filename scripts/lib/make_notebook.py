@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""生成 ComfyUI-Colab.ipynb（保持 JSON 结构简单、可被 nbformat 校验）。"""
+import json
+import os
+import sys
+
+
+def md(text):
+    return {"cell_type": "markdown", "metadata": {}, "source": text.strip("\n").splitlines(True)}
+
+
+def code(text):
+    return {
+        "cell_type": "code",
+        "execution_count": None,
+        "metadata": {},
+        "outputs": [],
+        "source": text.strip("\n").splitlines(True),
+    }
+
+
+CELLS = [
+    md("""
+# ComfyUI Colab 一键部署（多账号轮换）
+
+**架构**：GitHub（代码/脚本/配置） + Google Drive（模型/缓存/输出/账号状态） + Colab 临时运行时（T4 GPU / Python 3 / 运行时 2026.10）
+
+**使用顺序**：从上到下依次运行每个单元格即可。
+
+- 首次用主账号：`REPO_URL` 填你自己的 GitHub 仓库（`https://github.com/OWNER/ComfyUI-Colab-Deploy.git`），跑第 1~6 格。
+- 换其它账号：把主账号的 `AI_ComfyUI_Master` 共享给该账号（在对方 Drive 的“共享给我”里给 `AI_ComfyUI_Master` 建快捷方式放到“我的云端硬盘”根目录），然后用同一个 `REPO_URL` 跑第 1~6 格即可。
+- 每个账号的 `user/input/logs` 由 `COMFY_ACCOUNT`（默认 `auto`）自动隔离，互不覆盖；模型、输出、wheelhouse 共用。
+"""),
+    md("## 1. 挂载 Google Drive 并确认 GPU 运行时"),
+    code("""
+# 挂载 Drive（首次会弹授权，按提示点完即可）
+from google.colab import drive
+drive.mount('/content/drive')
+
+# 看看当前 GPU（应显示 Tesla T4）；没有就菜单：运行时 -> 更改运行时类型 -> T4 GPU
+!nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv,noheader
+!python3 -c "import sys, torch; print(sys.version.split()[0], torch.__version__, torch.cuda.is_available(), torch.version.cuda)"
+"""),
+    md("""
+## 2. 填写仓库地址并拉取部署脚本
+
+把 `REPO_URL` 改成你自己的私有仓库地址。**公开仓库可以直接填 HTTPS；私有仓库建议把 token 放进 Colab Secrets**（左侧钥匙图标，名字 `GH_TOKEN`，只授权本 notebook 访问），下面的代码会自动用它拼 URL。
+"""),
+    code("""
+import os, subprocess
+
+REPO_URL = "https://github.com/liuzhihan/ComfyUI-Colab-Deploy.git"   # <-- 改成你的仓库
+REPO_DIR = "/content/ComfyUI-Colab-Deploy"
+
+# 私有仓库：从 Colab Secrets 读 GH_TOKEN（可选）
+try:
+    from google.colab import userdata
+    tok = userdata.get('GH_TOKEN')
+    if tok and REPO_URL.startswith('https://github.com/'):
+        REPO_URL = REPO_URL.replace('https://github.com/', f'https://x-access-token:{tok}@github.com/', 1)
+except Exception as e:
+    print('未使用 Colab Secrets（公开仓库可忽略）:', e)
+
+if os.path.isdir(os.path.join(REPO_DIR, '.git')):
+    !git -C {REPO_DIR} fetch --depth 1 origin main && git -C {REPO_DIR} reset --hard origin/main
+else:
+    !git clone --depth 1 {REPO_URL} {REPO_DIR}
+
+!chmod +x {REPO_DIR}/scripts/*.sh
+!ls -la {REPO_DIR}/scripts
+"""),
+    md("""
+## 3. 运行环境体检
+
+确认 GPU、Python/torch、Drive 主目录、模型清单是否就绪。第一次运行会自动在 Drive 里创建 `AI_ComfyUI_Master/` 目录结构。
+"""),
+    code("""
+%cd /content/ComfyUI-Colab-Deploy
+!bash {REPO_DIR}/scripts/doctor.sh
+"""),
+    md("""
+## 4. 一键部署（首次会安装依赖，约 3~8 分钟；之后换账号走快照/缓存会快很多）
+
+`bootstrap.sh` 会：探测运行时指纹 -> 找 Drive -> 同步 GitHub 上的 ComfyUI 与 13 个 custom_nodes -> 创建 `/content/venv`（继承 Colab 的 torch）-> 过滤安装依赖（固定用 pip，不重装 torch/numpy）-> 记录状态。
+
+可选：如果你在 GitHub 仓库里提交了 `configs/version.lock.json`，所有账号会按同一组 commit 检出，环境完全一致。
+"""),
+    code("""
+%cd /content/ComfyUI-Colab-Deploy
+!bash {REPO_DIR}/scripts/bootstrap.sh
+"""),
+    md("""
+## 5. 启动 ComfyUI + cloudflared 公网链接
+
+后台启动，等 `/system_stats` 返回 200 后打印 `https://xxxx.trycloudflare.com` 链接。**这个链接每次重启都会变，而且知道链接的人就能用你的 GPU**，用完在 Colab 里停止运行时即可失效。
+"""),
+    code("""
+%cd /content/ComfyUI-Colab-Deploy
+!bash {REPO_DIR}/scripts/launch.sh
+"""),
+    md("""
+## 6. 自检（把输出贴回来排查用）
+"""),
+    code("""
+%cd /content/ComfyUI-Colab-Deploy
+!python3 {REPO_DIR}/scripts/verify_colab.py
+"""),
+    md("""
+## 7. 可选：把当前账号状态备份到 Drive（工作流 JSON、节点配置、版本 lock）
+"""),
+    code("""
+%cd /content/ComfyUI-Colab-Deploy
+!bash {REPO_DIR}/scripts/backup.sh
+"""),
+    md("""
+## 8. 可选：固定版本（推荐在环境跑通后做一次）
+
+把当前所有仓库的 commit 写进 `configs/version.lock.json`，然后提交回 GitHub；之后所有账号都按 lock 检出同一版本。
+"""),
+    code("""
+%cd /content/ComfyUI-Colab-Deploy
+!bash {REPO_DIR}/scripts/pin_versions.sh
+!cd {REPO_DIR} && git add configs/version.lock.json && git commit -m "chore: pin versions" && git push
+"""),
+    md("""
+## 9. 换账号 / 重开会话时的最小操作
+
+新会话只需要跑：**第 1 格（挂载） -> 第 2 格（拉脚本） -> 第 4 格（bootstrap） -> 第 5 格（launch）**。
+
+`bootstrap.sh` 会检测 `Drive/Runtime/state/py313_torch211/manifest.sha256` 与当前清单是否一致：一致就跳过 pip 安装，只做 git 同步（几十秒）。
+
+停止：`!bash {REPO_DIR}/scripts/launch.sh --stop`
+"""),
+]
+
+
+def main():
+    out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "..", "ComfyUI-Colab.ipynb")
+    nb = {
+        "cells": CELLS,
+        "metadata": {
+            "accelerator": "GPU",
+            "colab": {"name": "ComfyUI-Colab.ipynb", "provenance": [], "toc_visible": True},
+            "kernelspec": {"display_name": "Python 3", "name": "python3"},
+            "language_info": {"name": "python"},
+        },
+        "nbformat": 4,
+        "nbformat_minor": 0,
+    }
+    with open(out, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(nb, f, ensure_ascii=False, indent=1)
+        f.write("\n")
+    print("wrote", os.path.abspath(out), "cells=%d" % len(CELLS))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,12 @@
+# 这里只放「节点 requirements.txt 之外」你想统一控制的包。
+# 节点自带的 requirements.txt 会由 scripts/install_dependencies.sh 自动收集安装。
+#
+# 重要：不要在这里写 torch / torchvision / torchaudio / numpy。
+# Colab 2026.10 预装 torch 2.11.0+cu130（CUDA 13），重装会多花几分钟且容易和驱动不匹配。
+# 脚本也会自动过滤掉节点 requirements 里对这几个包的版本锁定。
+
+# --- 常用补充（按需取消注释）---
+# sageattention            # T8 / KJ 的 Sage 注意力后端；T4 上不一定更快，先测再开
+# onnxruntime-gpu          # Impact-Pack 的人脸检测 GPU 版；CUDA 13 环境下可能需要指定版本，装不上就先留 CPU 版
+# insightface              # Impact-Pack FaceDetailer 依赖（节点 requirements 通常已包含）
+# hf_transfer              # 加速 HuggingFace 下载
