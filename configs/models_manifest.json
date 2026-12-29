@@ -36,6 +36,14 @@
       "sha256": "d1d748d5601077f3b6d05766f6823510e901970d916afa404a97e85dc92fa88e",
       "size": 260096144,
       "note": "BFS Head Swap V1.1 LoRA for Qwen Image 2.1（放 Models/loras/，strength 1.0）"
+    },
+    {
+      "name": "Qwen2_1_FaceSwap_2in1_GH_v1_0.safetensors",
+      "target": "loras/Qwen2_1_FaceSwap_2in1_GH_v1_0.safetensors",
+      "url": "https://huggingface.co/hzliu/Qwen2_1_FaceSwap_2in1_GH_v1_0.safetensors/resolve/main/Qwen2_1_FaceSwap_2in1_GH_v1_0.safetensors",
+      "sha256": "f9f0d09c4a2b8cc2dfb50655cfaef0ebf94096da236bdd00686174bc5ab3cf83",
+      "size": 318820224,
+      "note": "你自己的 Qwen2_1 FaceSwap 2in1 LoRA（base_model=Qwen/Qwen-Image-2.1，放 Models/loras/）"
     }
   ],
   "model_dirs": [
