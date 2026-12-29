@@ -289,6 +289,26 @@ version_sig() {
 }
 
 # ---------- 工具链 ----------
+# 创建继承系统包的 venv。Colab 的 Python 3.13 里 ensurepip 经常失败（缺 ensurepip 的 wheel），
+# 所以先试 --without-pip，再确认 venv 里能 `python -m pip`（能 import 到系统的 pip 就够了）。
+# 用法：make_venv <venv_dir>
+make_venv() {
+  local dir="$1"
+  rm -rf "$dir"
+  "$PY_BIN" -m venv --system-site-packages --without-pip "$dir" >/dev/null 2>&1 || true
+  local vpy="$dir/bin/python"
+  [[ -x "$vpy" ]] || vpy="$dir/Scripts/python.exe"
+  if [[ ! -x "$vpy" ]]; then
+    rm -rf "$dir"
+    "$PY_BIN" -m venv --system-site-packages "$dir" || return 1
+    vpy="$dir/bin/python"
+    [[ -x "$vpy" ]] || vpy="$dir/Scripts/python.exe"
+  fi
+  [[ -x "$vpy" ]] || return 1
+  "$vpy" -m pip --version >/dev/null 2>&1 || return 1
+  printf '%s' "$vpy"
+}
+
 # 注意：这里刻意不用 uv 做安装器。实测 uv 0.14 在 venv --system-site-packages 下
 # 看不见系统 site-packages 里的 torch/numpy，会把 torch 2.16 CPU 版装进 venv，
 # 直接覆盖掉 Colab 的 CUDA torch。pip 会正确识别“系统已安装”，因此固定用 venv 里的 pip。

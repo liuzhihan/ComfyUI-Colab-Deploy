@@ -45,12 +45,8 @@ if [[ ! -x "$VPY" && -x "$VENV_DIR/Scripts/python.exe" ]]; then
 fi
 if [[ ! -x "$VPY" ]]; then
   log "创建 venv：$VENV_DIR（--system-site-packages）"
-  rm -rf "$VENV_DIR"
-  "$PY_BIN" -m venv --system-site-packages "$VENV_DIR" || die "venv 创建失败"
-  VPY="$VENV_DIR/bin/python"
-  if [[ ! -x "$VPY" && -x "$VENV_DIR/Scripts/python.exe" ]]; then
-    VPY="$VENV_DIR/Scripts/python.exe"
-  fi
+  # 先走 --without-pip（Colab 的 Python 3.13 里 ensurepip 可能失败），再校验 venv 能调用 pip
+  VPY="$(make_venv "$VENV_DIR")" || die "venv 创建失败：python -m venv 或 venv 内 pip 不可用"
 fi
 
 # 确认 venv 里的 torch 来自系统（没有被装进 venv）
