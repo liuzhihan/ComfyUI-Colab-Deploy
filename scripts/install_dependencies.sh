@@ -5,7 +5,7 @@
 #   - 过滤 requirements 里的 torch/torchvision/torchaudio/numpy/triton/nvidia-*
 #   - opencv-python -> opencv-python-headless
 #   - 跨文件按包名去重，保留第一次出现的版本约束
-#   - 成功后在 Drive 上写状态指纹（manifest.sha256），下次同账号直接跳过
+#   - 成功后在 venv 内写状态指纹；只对当前 Colab 实例的 venv 跳过安装
 #   - 依赖装进 /content/venv，不往 Drive 写十万个小文件；wheel 缓存同步到 Drive 的 wheelhouse
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -190,7 +190,10 @@ elif [[ "$WHEELHOUSE_SYNC" == "1" ]]; then
 fi
 
 # ---------- 9) 记录成功状态 ----------
+# 跳过安装必须依赖 venv 的本地指纹：Drive 上的状态会被多个账号共享，
+# 不能证明当前实例的 /content/venv 已装过同一组依赖。
+printf '%s\n' "$WANT_HASH" > "$VENV_DIR/.deps.sha256"
 printf '%s\n' "$WANT_HASH" > "$STATE_DIR/manifest.sha256"
 date -Iseconds > "$STATE_DIR/installed_at"
 "$VPY" -c 'import torch; print("torch", torch.__version__, "cuda", torch.cuda.is_available())' > "$STATE_DIR/env.info" 2>&1 || true
-ok "依赖安装完成并已记录状态：$STATE_DIR/manifest.sha256"
+ok "依赖安装完成并已记录状态：$VENV_DIR/.deps.sha256"

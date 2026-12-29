@@ -168,9 +168,9 @@ print(output.eval_js('google.colab.kernel.proxyPort(8188)'))
 
 新会话只需要跑：**第 1 格（挂载） -> 第 2 格（拉脚本） -> 第 4 格（bootstrap） -> 第 5 格（launch）**。
 
-`bootstrap.sh` 会检测 `Drive/Runtime/state/py313_torch211/manifest.sha256` 与当前清单是否一致：一致就跳过 pip 安装，只做 git 同步（几十秒）。
+`bootstrap.sh` 会检测当前 `/content/venv/.deps.sha256` 与清单是否一致：同一会话重复执行时跳过 pip；新账号的本地 venv 不存在标记，会重新核对并安装缺失依赖，不会误用 Drive 上其它账号留下的安装记录。
 
-如果第 7 步创建了匹配的快照，可以把第 4 格改成 `bash scripts/bootstrap.sh --from-snapshot`；快照版本不匹配时会自动回退 GitHub 同步。快照不包含 venv 和模型，首次会话仍会按 wheelhouse 清单安装依赖并下载模型。
+如果第 7 步创建了匹配的快照，可以把第 4 格改成 `bash scripts/bootstrap.sh --from-snapshot`；快照版本不匹配时会自动回退 GitHub 同步。快照不包含 venv 和模型，新会话会创建本地 venv，优先复用 wheelhouse，并补齐所需依赖和模型。
 
 停止：`!bash {REPO_DIR}/scripts/launch.sh --stop`
 """),

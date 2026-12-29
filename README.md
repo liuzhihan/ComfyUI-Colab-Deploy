@@ -20,7 +20,7 @@ Colab 每次会话本地盘都会清空，所以“快”不靠保留 `/content`
 2. **Drive 存大文件和状态**：
    - `Models/`：模型只下一份，所有账号共用（ComfyUI 通过 `--models-directory` 直接读 Drive）。
    - `wheelhouse/py313_torch211/`：依赖 wheel 缓存，第二个账号安装时走本地缓存。
-   - `Runtime/state/py313_torch211/manifest.sha256`：依赖清单指纹一致时直接跳过 pip。
+   - `Runtime/state/py313_torch211/`：保存最近一次成功安装的元数据，并用于标记快照；是否跳过 pip 只由当前实例的 `/content/venv/.deps.sha256` 决定，避免账号间串用状态。
    - `Runtime/snapshots/py313_torch211/`：打包好的 ComfyUI 目录，`restore.sh --from-snapshot` 直接解压，跳过 git。
    - `Accounts/<COMFY_ACCOUNT>/`：每个账号独立的 `user/input/logs`，互不覆盖工作流和设置。
 3. **不重装 torch / numpy**：`/content/venv` 用 `--system-site-packages` 继承 Colab 预装的 torch 2.11.0+cu130 / CUDA 13.0，只装 ComfyUI 和节点额外依赖。
@@ -186,7 +186,7 @@ Colab 如果升级了运行时（比如 Python 3.14 / torch 2.14），改 `EXPEC
 - 安装器：**固定用 venv 自带的 pip**。实测 uv 0.14 在 `--system-site-packages` 的 venv 里看不到系统 torch/numpy，会把 `torch 2.16.0+cpu` 装进 venv 覆盖 Colab 的 CUDA torch（`USE_UV` 字段保留但不再启用）。
 - 版本上限：`req_tool.py` 的 `EXTRA_CONSTRAINTS` 会给裸包名加保守上界（`tokenizers<1.0`、`transformers<6.0`、`diffusers<1.0`、`numba<0.70` 等），避免上游新主版本破坏 2026.10 运行时。
 - 缓存：pip HTTP 缓存在 `/content/.cache/pip`；`WHEELHOUSE_SYNC=1` 时安装结束后按日志里的 `包==版本` 用 `pip download --no-deps` 把 `.whl` 落到 `Drive/wheelhouse/py313_torch211/`（首次约 2~3 分钟；只想快点启动可设 `WHEELHOUSE_SYNC=0`）。
-- 复用：安装成功后写 `Drive/Runtime/state/py313_torch211/manifest.sha256`；下次清单哈希一致且 venv 存在则直接跳过。`--force` 强制重装。
+- 复用：安装成功后写 `/content/venv/.deps.sha256`；只有当前实例的 venv 指纹与清单一致才跳过。新会话或新账号没有本地指纹，会创建自己的 venv 并让 pip 补齐缺失依赖。`--force` 强制重装；Drive 上的 `Runtime/state/` 只记录最近一次成功安装供快照标记。
 - 不跑节点 `install.py`（`RUN_INSTALL_PY=0`）。`ComfyUI-Impact-Pack/install.py` 会删掉自带 subpack 并下载 375MB SAM；它的 `requirements.txt` 已经由脚本安装。
 
 ## 快照 / 缓存 加速（可选，但推荐）

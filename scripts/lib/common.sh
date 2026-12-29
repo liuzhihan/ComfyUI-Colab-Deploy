@@ -301,7 +301,7 @@ manifest_hash() {
 }
 
 state_is_current() {
-  local want="$1" file="$STATE_DIR/manifest.sha256"
+  local want="$1" file="$VENV_DIR/.deps.sha256"
   [[ -f "$file" ]] || return 1
   [[ "$(cat "$file")" == "$want" ]]
 }
