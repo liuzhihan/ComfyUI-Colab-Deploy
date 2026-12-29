@@ -19,6 +19,26 @@ ensure_dirs
 
 require_cmd git
 
+# version.json 里 disabled=true 的节点保留固定版本，但改成 ComfyUI 会跳过的
+# `<name>.disabled` 目录。快照恢复和 git 恢复都执行同一套规则。
+disable_configured_nodes() {
+  local name active disabled
+  while IFS= read -r name; do
+    [[ -z "$name" ]] && continue
+    active="$COMFY_HOME/custom_nodes/$name"
+    disabled="$active.disabled"
+    if [[ -d "$active" ]]; then
+      rm -rf -- "$disabled"
+      mv -- "$active" "$disabled"
+      ok "已停用节点：$name（保留在 $disabled，不参与 ComfyUI 启动）"
+    elif [[ -d "$disabled" ]]; then
+      ok "节点已停用：$name"
+    else
+      warn "配置要求停用节点，但找不到目录：$name"
+    fi
+  done < <(read_disabled_repos)
+}
+
 # 快照恢复：Drive/Runtime/snapshots/<runtime>/latest.tar + latest.manifest
 try_snapshot_restore() {
   local tar_name manifest_name want_sig got_sig
@@ -43,6 +63,7 @@ try_snapshot_restore() {
   mkdir -p "$(dirname "$COMFY_HOME")"
   tar -C "$(dirname "$COMFY_HOME")" -xzf "$SNAPSHOT_DIR/$tar_name" || { warn "快照解压失败，回退 git"; return 1; }
   [[ -f "$COMFY_HOME/main.py" ]] || { warn "快照里没有 main.py，回退 git"; return 1; }
+  disable_configured_nodes
   ok "已从快照恢复：$COMFY_HOME"
   return 0
 }
@@ -175,6 +196,8 @@ while IFS=$'\t' read -r name url ref; do
     sync_repo "$name" "$url" "$ref" "$COMFY_HOME/custom_nodes/$name"
   fi
 done < <(read_repos)
+
+disable_configured_nodes
 
 # custom_nodes 里如果存在旧版残留目录（不在清单里的），保留不动，避免误删用户自己装的节点
 ok "代码恢复完成：$COMFY_HOME"

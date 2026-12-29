@@ -25,7 +25,8 @@
       "name": "ComfyUI-LG_HotReload",
       "url": "https://github.com/LAOGOU-666/ComfyUI-LG_HotReload.git",
       "ref": "",
-      "note": "你规划里的 LG_HotReload；上游目录名是 ComfyUI-LG_HotReload（作者 LAOGOU-666）"
+      "disabled": true,
+      "note": "固定版本但不加载：其 set_prompt monkey patch 与当前 ComfyUI 缓存不兼容，会触发 cache_key_set KeyError"
     },
     { "name": "ComfyUI-KJNodes", "url": "https://github.com/kijai/ComfyUI-KJNodes.git", "ref": "" },
     { "name": "ComfyUI-Manager", "url": "https://github.com/ltdrdata/ComfyUI-Manager.git", "ref": "" },

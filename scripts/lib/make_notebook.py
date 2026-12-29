@@ -88,6 +88,8 @@ else:
 
 `bootstrap.sh` 会：探测运行时指纹 -> 找 Drive -> 同步 GitHub 上的 ComfyUI 与 15 个 custom_nodes -> 创建 `/content/venv`（继承 Colab 的 torch）-> 过滤安装依赖（固定用 pip，不重装 torch/numpy）-> 记录状态。
 
+`ComfyUI-LG_HotReload` 仍按版本锁保留，但默认改名为 `.disabled` 不加载。它当前的缓存 monkey patch 会让新版 ComfyUI 在运行工作流时触发 `cache_key_set KeyError`；停用它不影响工作流和采样器。
+
 可选：如果你在 GitHub 仓库里提交了 `configs/version.lock.json`，所有账号会按同一组 commit 检出，环境完全一致。
 
 **模型放哪由 `configs/colab.env` 的 `MODELS_MODE` 决定**：
@@ -136,7 +138,7 @@ print(output.eval_js('google.colab.kernel.proxyPort(8188)'))
     md("""
 ## 6. 自检（运行环境、模型、节点、版本锁和 API）
 
-会检查 GPU/torch、Drive、14 个模型、16 个版本锁、15 个 custom_nodes、`deis_2m` 采样器和 `comfyui-rb-bridge` 节点。
+会检查 GPU/torch、Drive、14 个模型、16 个版本锁、15 个 custom_nodes（其中 `ComfyUI-LG_HotReload` 必须保持 disabled）、`deis_2m` 采样器和 `comfyui-rb-bridge` 节点。
 """),
     code("""
 %cd /content/ComfyUI-Colab-Deploy

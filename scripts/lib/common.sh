@@ -274,6 +274,18 @@ for n in cfg.get("_skip_install_py", []):
 PY
 }
 
+# 读取标记为 disabled 的 custom_nodes。目录最终会加上 .disabled，
+# ComfyUI 会保留并固定这些仓库，但不会在启动时加载它们。
+read_disabled_repos() {
+  "$PY_BIN" - "$REPO_ROOT/configs/version.json" <<'PY' | tr -d '\r'
+import json, sys
+cfg = json.load(open(sys.argv[1], encoding="utf-8"))
+for r in cfg.get("custom_nodes", []):
+    if r.get("disabled"):
+        print(r["name"])
+PY
+}
+
 # 读取 version.json 里某个仓库的 sparse_exclude（每行一个目录名）。
 # 用途：像 RES4LYF 这种仓库自带 200MB+ 的 example_workflows/workflows 图片，
 # 但运行只要几 MB 的 .py —— 浅取时用 partial clone + sparse-checkout 跳过这些目录。

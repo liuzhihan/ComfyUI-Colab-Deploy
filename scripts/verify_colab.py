@@ -198,11 +198,27 @@ def main():
     section("Custom Nodes")
     nodes_dir = "/content/ComfyUI/custom_nodes"
     custom_nodes = [name for name in resolved if name != "ComfyUI"]
+    version_path = os.path.join(REPO_ROOT, "configs", "version.json")
+    try:
+        version_cfg = json.load(open(version_path, encoding="utf-8"))
+        disabled_nodes = {
+            node["name"] for node in version_cfg.get("custom_nodes", []) if node.get("disabled")
+        }
+    except Exception as e:
+        disabled_nodes = set()
+        fail(problems, "读取 version.json 的停用节点失败：%s" % e)
     missing_nodes = []
     for name in custom_nodes:
-        exists = os.path.isdir(os.path.join(nodes_dir, name))
-        print("[%s] %s" % ("OK" if exists else "MISSING", name))
-        if not exists:
+        active = os.path.isdir(os.path.join(nodes_dir, name))
+        parked = os.path.isdir(os.path.join(nodes_dir, name + ".disabled"))
+        if name in disabled_nodes:
+            correct = parked and not active
+            print("[%s] %s (disabled)" % ("OK" if correct else "FAIL", name))
+            if not correct:
+                fail(problems, "%s 应处于 .disabled 状态" % name)
+        else:
+            print("[%s] %s" % ("OK" if active else "MISSING", name))
+        if name not in disabled_nodes and not active:
             missing_nodes.append(name)
     if missing_nodes:
         fail(problems, "缺少 %d 个节点目录：%s" % (len(missing_nodes), ", ".join(missing_nodes)))
@@ -233,6 +249,12 @@ def main():
             fail(problems, "comfyui-rb-bridge 节点没有加载（RB_StringBridge 不存在）")
     except Exception as e:
         fail(problems, "检查 comfyui-rb-bridge 失败：%s" % e)
+    try:
+        status, data = get_json(base + "/api/object_info/HotReload_Terminal")
+        if "HotReload_Terminal" in data:
+            fail(problems, "ComfyUI-LG_HotReload 仍被加载，应保持 disabled")
+    except Exception as e:
+        fail(problems, "检查 ComfyUI-LG_HotReload 停用状态失败：%s" % e)
 
     section("磁盘")
     for path in ("/content", "/content/drive/MyDrive"):
