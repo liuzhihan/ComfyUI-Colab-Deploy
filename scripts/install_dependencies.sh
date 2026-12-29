@@ -43,7 +43,7 @@ VPY="$VENV_DIR/bin/python"
 if [[ ! -x "$VPY" && -x "$VENV_DIR/Scripts/python.exe" ]]; then
   VPY="$VENV_DIR/Scripts/python.exe"
 fi
-if [[ ! -x "$VPY" ]]; then
+if ! venv_ok "$VPY"; then
   log "创建 venv：$VENV_DIR（--system-site-packages）"
   # 先走 --without-pip（Colab 的 Python 3.13 里 ensurepip 可能失败），再校验 venv 能调用 pip
   VPY="$(make_venv "$VENV_DIR")" || die "venv 创建失败：python -m venv 或 venv 内 pip 不可用"

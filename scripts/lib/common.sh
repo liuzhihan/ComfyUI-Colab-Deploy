@@ -289,9 +289,11 @@ version_sig() {
 }
 
 # ---------- 工具链 ----------
-# 创建继承系统包的 venv。Colab 的 Python 3.13 里 ensurepip 经常失败（缺 ensurepip 的 wheel），
-# 所以先试 --without-pip，再确认 venv 里能 `python -m pip`（能 import 到系统的 pip 就够了）。
-# 用法：make_venv <venv_dir>
+# 创建继承系统包的 venv。两个 Colab 坑都绕开了：
+#   1) Python 3.13 里 ensurepip 可能失败 -> 用 --without-pip 建 venv
+#   2) --system-site-packages 在 Colab 上不一定把 dist-packages 带进来（torch/pip 都在那）
+#      -> 把系统 torch/pip/numpy 所在目录显式写进 venv 的 .pth
+# 用法：make_venv <venv_dir>，成功时 stdout 输出 venv 的 python 路径
 make_venv() {
   local dir="$1"
   rm -rf "$dir"
@@ -305,8 +307,49 @@ make_venv() {
     [[ -x "$vpy" ]] || vpy="$dir/Scripts/python.exe"
   fi
   [[ -x "$vpy" ]] || return 1
+
+  local sp
+  sp="$("$vpy" -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])' 2>/dev/null || true)"
+  if [[ -n "$sp" ]]; then
+    mkdir -p "$sp"
+    "$PY_BIN" - "$sp/_system_site.pth" <<'PY' >/dev/null 2>&1 || true
+import os, site, sys
+paths = []
+try:
+    paths += list(site.getsitepackages())
+except Exception:
+    pass
+try:
+    paths.append(site.getusersitepackages())
+except Exception:
+    pass
+# 直接按模块定位目录，最稳（Colab 的 torch/pip 在 dist-packages）
+for m in ("torch", "pip", "numpy"):
+    try:
+        mod = __import__(m)
+        paths.append(os.path.dirname(os.path.dirname(os.path.abspath(mod.__file__))))
+    except Exception:
+        pass
+seen = []
+for p in paths:
+    if p and os.path.isdir(p) and p not in seen:
+        seen.append(p)
+open(sys.argv[1], "w", encoding="utf-8").write("\n".join(seen) + "\n")
+PY
+  fi
+
   "$vpy" -m pip --version >/dev/null 2>&1 || return 1
+  "$vpy" -c "import torch" >/dev/null 2>&1 || return 1
   printf '%s' "$vpy"
+}
+
+# 检查已有 venv 是否可用（能调 pip 且能 import torch）
+venv_ok() {
+  local vpy="$1"
+  [[ -x "$vpy" ]] || return 1
+  "$vpy" -m pip --version >/dev/null 2>&1 || return 1
+  "$vpy" -c "import torch" >/dev/null 2>&1 || return 1
+  return 0
 }
 
 # 注意：这里刻意不用 uv 做安装器。实测 uv 0.14 在 venv --system-site-packages 下
