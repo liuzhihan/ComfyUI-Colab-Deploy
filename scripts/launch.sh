@@ -171,7 +171,7 @@ start_cloudflared() {
 wait_ready() {
   local i code=""
   for i in $(seq 1 120); do
-    code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 2 "http://$LISTEN_ADDR:$PORT/system_stats" 2>/dev/null || true)"
+    code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 2 "http://$LISTEN_ADDR:$PORT/api/system_stats" 2>/dev/null || true)"
     [[ "$code" == "200" ]] && return 0
     sleep 1
   done

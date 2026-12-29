@@ -68,12 +68,12 @@ def main():
     section("ComfyUI HTTP")
     port = int(os.environ.get("PORT", "8188"))
     try:
-        with urllib.request.urlopen("http://127.0.0.1:%d/system_stats" % port, timeout=3) as r:
+        with urllib.request.urlopen("http://127.0.0.1:%d/api/system_stats" % port, timeout=3) as r:
             data = json.loads(r.read().decode("utf-8"))
-            print("GET /system_stats ->", r.status)
+            print("GET /api/system_stats ->", r.status)
             print(json.dumps(data, ensure_ascii=False)[:600])
     except Exception as e:
-        print("GET /system_stats 失败:", e)
+        print("GET /api/system_stats 失败:", e)
 
     section("磁盘")
     for p in ("/content", "/content/drive/MyDrive"):
