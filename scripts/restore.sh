@@ -89,7 +89,22 @@ sync_repo() {
   else
     mkdir -p "$(dirname "$dest")"
     rm -rf "$dest"
-    if [[ -n "$ref" ]]; then
+    if [[ -n "$ref" && "$ref" =~ ^[0-9a-fA-F]{40}$ ]]; then
+      # lock 里是 commit sha：直接 init + fetch --depth 1 origin <sha>（GitHub 支持按 sha 浅取）
+      # 比 `git clone --branch <sha>` 失败后回退全量 clone 快很多
+      mkdir -p "$dest"
+      git -C "$dest" init -q
+      git -C "$dest" remote add origin "$src"
+      if git -C "$dest" fetch --depth 1 origin "$ref" >/dev/null 2>&1; then
+        git -C "$dest" checkout --force --detach FETCH_HEAD >/dev/null 2>&1 \
+          || die "$name: 无法 checkout $ref"
+      else
+        rm -rf "$dest"
+        git clone "$src" "$dest" >/dev/null 2>&1 \
+          && git -C "$dest" checkout --force --detach "$ref" >/dev/null 2>&1 \
+          || die "$name: git clone 失败：$src"
+      fi
+    elif [[ -n "$ref" ]]; then
       git clone --depth 1 --branch "$ref" "$src" "$dest" >/dev/null 2>&1 \
         || { git clone "$src" "$dest" >/dev/null 2>&1 && git -C "$dest" checkout --force --detach "$ref" >/dev/null 2>&1; } \
         || die "$name: git clone 失败：$src"
