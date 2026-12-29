@@ -3,7 +3,7 @@
 在 Google Colab（Python 3 / T4 GPU / 运行时 2026.10）上，用**多个 Google 账号轮换**快速拉起同一套 ComfyUI 环境。
 
 ```
-GitHub（ComfyUI 源码 + 14 个 custom_nodes + 脚本 + 配置）
+GitHub（ComfyUI 源码 + 15 个 custom_nodes + 脚本 + 配置）
         │  git clone / fetch（每个新会话只拉小文件，几十秒）
         ▼
 Colab 临时运行时（/content/ComfyUI + /content/venv，每次会话清空）
@@ -32,7 +32,7 @@ ComfyUI-Colab-Deploy
 ├── ComfyUI-Colab.ipynb          # 在 Colab 里打开这个，从上到下运行
 ├── configs/
 │   ├── colab.env                # 运行参数（账号标签、端口、隧道、运行时指纹…）
-│   ├── version.json             # ComfyUI + 14 个 custom_nodes 的仓库地址
+│   ├── version.json             # ComfyUI + 15 个 custom_nodes 的仓库地址
 │   ├── version.lock.json        # 可选：pin_versions.sh 生成的 commit 锁定
 │   └── models_manifest.json     # 模型清单（目标路径 / 下载 URL / sha256）
 ├── requirements/requirements-colab.txt   # 节点 requirements 之外统一控制的额外包
@@ -89,7 +89,7 @@ git push -u origin main
 
 `configs/colab.env` 的 `MODELS_MODE` 决定模型位置：
 
-- `local`（当前默认）：模型下载到 Colab 本地盘 `/content/models`，**不占 Drive 配额**。每次新会话 `bootstrap.sh` 按 `configs/models_manifest.json` 里的 HuggingFace 直链 + sha256 自动下载（4 个文件合计约 17.3 GB）。`face_yolov8n.pt` 6 MB，另 3 个 Qwen 文件来自 `Comfy-Org/Qwen-Image-2.1`。
+- `local`（当前默认）：模型下载到 Colab 本地盘 `/content/models`，**不占 Drive 配额**。每次新会话 `bootstrap.sh` 按 `configs/models_manifest.json` 里的 HuggingFace 直链 + sha256 自动下载（14 个文件合计约 22.7 GB）。基础 3 个 Qwen 文件来自 `Comfy-Org/Qwen-Image-2.1`（约 17.3 GB），其余是 LoRA / YOLO / Kandinsky ImageSR。
 - `drive`：模型放 `MyDrive/AI_ComfyUI_Master/Models/`，所有账号共享一份；Drive 只有 15GB 时放不下（需升级）。
 
 Drive 模式对应路径：
@@ -219,7 +219,7 @@ bash scripts/sync_models.sh --verify    # 只校验已有文件
 | ComfyUI 启动超时 | 看 `Accounts/<acc>/logs/comfyui.log` 最后 40 行；常见是节点缺依赖，单独重跑 `install_dependencies.sh --force` |
 | KSampler 报缺少采样器 `deis_2m` / `res_2m` | 这是 RES4LYF 节点注册的采样器名（不是 ComfyUI 内置）。`version.json` 已加入 `RES4LYF`，跑一次 `restore.sh`（或 `bootstrap.sh`）后重启 `launch.sh`；日志里应有 `[OK] RES4LYF @ ...` 和 `(RES4LYF) Importing beta samplers.` |
 | 想只在本机看（不开公网） | `TUNNEL=none bash scripts/launch.sh` |
-| GitHub 仓库 URL 有误 | `bash scripts/doctor.sh --check-urls` 会逐个 `git ls-remote` 检查 `version.json` 里 14 个仓库 |
+| GitHub 仓库 URL 有误 | `bash scripts/doctor.sh --check-urls` 会逐个 `git ls-remote` 检查 `version.json` 里 15 个仓库 |
 
 ## 安全提醒
 

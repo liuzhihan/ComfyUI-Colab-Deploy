@@ -16,6 +16,7 @@
     "ComfyUI-LG_HotReload": "d71ea0ea7938744ce8e8c853b6de729c2a3503ea",
     "ComfyUI-KJNodes": "01cec8f4519e35fdbd4f3e40c8e72bcf3fe692db",
     "ComfyUI-Manager": "3997dcdeaa4ddf24addeb7f71f1c8ef7a8fee760",
-    "RES4LYF": "0dd475a83a2dfc9a5c40eb5fa0ccacdf62c74800"
+    "RES4LYF": "0dd475a83a2dfc9a5c40eb5fa0ccacdf62c74800",
+    "comfyui-rb-bridge": "25c7917c83dbcde57cf48995ab4003957bbf404a"
   }
 }

@@ -16,6 +16,14 @@
       "size": 675509688
     },
     {
+      "name": "Kandinsky-ImageSR-2.0-INT8-ConvRot.safetensors",
+      "target": "diffusion_models/Kandinsky-ImageSR-2.0-INT8-ConvRot.safetensors",
+      "url": "https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0-INT8-ConvRot/resolve/main/Kandinsky-ImageSR-2.0-INT8-ConvRot.safetensors",
+      "sha256": "0235bdb16fa3c6c1169975b247f70f52127ceecae76b58399955a2172ddaf084",
+      "size": 4002479920,
+      "note": "Kandinsky ImageSR 2.0 超分模型（INT8 ConvRot），放 Models/diffusion_models/"
+    },
+    {
       "name": "qwen3vl_8b_int8_convrot.safetensors",
       "target": "text_encoders/qwen3vl_8b_int8_convrot.safetensors",
       "url": "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/text_encoders/qwen3vl_8b_int8_convrot.safetensors",
@@ -44,6 +52,62 @@
       "sha256": "f9f0d09c4a2b8cc2dfb50655cfaef0ebf94096da236bdd00686174bc5ab3cf83",
       "size": 318820224,
       "note": "你自己的 Qwen2_1 FaceSwap 2in1 LoRA（base_model=Qwen/Qwen-Image-2.1，放 Models/loras/）"
+    },
+    {
+      "name": "Qwen-Image-2.1-viggle-turbo-v0.2.1-6step-lora-r256.safetensors",
+      "target": "loras/Qwen-Image-2.1-viggle-turbo-v0.2.1-6step-lora-r256.safetensors",
+      "url": "https://huggingface.co/Viggle/Qwen-Image-2.1-viggle-turbo/resolve/main/Qwen-Image-2.1-viggle-turbo-v0.2.1-6step-lora-r256.safetensors",
+      "sha256": "2a0148f5c73abbed5f97da5ea356e439318aadb281d01fce4af39cdf43728803",
+      "size": 1359147904,
+      "note": "Viggle Qwen-Image-2.1 turbo 6-step LoRA（r256），加速用，放 Models/loras/"
+    },
+    {
+      "name": "Qwen2.1_huangzhuang_GH.safetensors",
+      "target": "loras/Qwen2.1_huangzhuang_GH.safetensors",
+      "url": "https://huggingface.co/hzliu/Qwen2.1_huangzhuang_GH.safetensors/resolve/main/Qwen2.1_huangzhuang_GH.safetensors",
+      "sha256": "e0b987204f7e0a89e4ba60e014c2a30112a599e8ab3ab9630a36d1e4b764347e",
+      "size": 159436392,
+      "note": "hzliu 上传的 Qwen 2.1 LoRA，放 Models/loras/"
+    },
+    {
+      "name": "Qwen2.1_NSFW-Image-Edit-V3.safetensors",
+      "target": "loras/Qwen2.1_NSFW-Image-Edit-V3.safetensors",
+      "url": "https://huggingface.co/hzliu/Qwen2.1_nsfw-Image-Edit-V3/resolve/main/Qwen2.1_NSFW-Image-Edit-V3.safetensors",
+      "sha256": "23bb64e12fff7ff6d219ba2d2c68b983badde6cb92239fe2224628ead17e656f",
+      "size": 251716328,
+      "note": "hzliu Qwen2.1 NSFW Image Edit V3 LoRA，放 Models/loras/"
+    },
+    {
+      "name": "Qwen2.1_yzxpy_GH.safetensors",
+      "target": "loras/Qwen2.1_yzxpy_GH.safetensors",
+      "url": "https://huggingface.co/hzliu/Qwen2.1_yzxpy_GH.safetensors/resolve/main/Qwen2.1_yzxpy_GH.safetensors",
+      "sha256": "cb7835fe76a0c5daee5c1bffbb178af7281f7afeacab8e58a73f461aacc5a78c",
+      "size": 159436400,
+      "note": "hzliu 上传的 Qwen 2.1 LoRA，放 Models/loras/"
+    },
+    {
+      "name": "Qwen2.1_Remove_GH.safetensors",
+      "target": "loras/Qwen2.1_Remove_GH.safetensors",
+      "url": "https://huggingface.co/hzliu/Qwen2.1_Remove_GH.safetensors/resolve/main/Qwen2.1_Remove_GH.safetensors",
+      "sha256": "232291942500dd1f2277918797af2185f6d90f46e9fc5cb43041e7fa8f763c6f",
+      "size": 159436392,
+      "note": "hzliu 上传的 Qwen 2.1 LoRA，放 Models/loras/"
+    },
+    {
+      "name": "Qwen2.1_kuotu_GH.safetensors",
+      "target": "loras/Qwen2.1_kuotu_GH.safetensors",
+      "url": "https://huggingface.co/hzliu/Qwen2.1_kuotu_GH.safetensors/resolve/main/Qwen2.1_kuotu_GH.safetensors",
+      "sha256": "7eeef3266793bc0265311cec472b86483879fef83f3a8b481c4525d539bfd0c6",
+      "size": 159436392,
+      "note": "hzliu 上传的 Qwen 2.1 LoRA，放 Models/loras/"
+    },
+    {
+      "name": "bfs_body_swap_v1.0_qwen_2.1.safetensors",
+      "target": "loras/bfs_body_swap_v1.0_qwen_2.1.safetensors",
+      "url": "https://huggingface.co/Alissonerdx/BFS-Best-Face-Swap/resolve/main/bfs_body_swap_v1.0_qwen_2.1.safetensors",
+      "sha256": "7dc0a53aba4dbc70c204f498936a619d226559da11011f748c389189af46b664",
+      "size": 209753576,
+      "note": "BFS Body Swap V1.0 LoRA for Qwen Image 2.1，放 Models/loras/"
     }
   ],
   "model_dirs": [

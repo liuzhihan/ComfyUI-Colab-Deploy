@@ -35,7 +35,8 @@
       "ref": "",
       "sparse_exclude": ["example_workflows", "workflows"],
       "note": "BFS 工作流 KSampler 的 sampler_name=deis_2m / res_2m / res_2s 由它注册（import 时往 KSampler.SAMPLERS 里追加）。不装时 ComfyUI 会把未知采样器静默回退成 euler"
-    }
+    },
+    { "name": "comfyui-rb-bridge", "url": "https://github.com/itribs/comfyui-rb-bridge.git", "ref": "" }
   ],
   "_skip_install_py": [
     "ComfyUI-Impact-Pack"
