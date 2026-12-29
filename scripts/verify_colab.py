@@ -107,13 +107,21 @@ def main():
             fail(problems, "torch.cuda.is_available() 为 False")
     except Exception as e:
         fail(problems, "torch import 失败：%s" % e)
-    for mod in ("numpy", "transformers", "safetensors", "cv2", "onnxruntime"):
+    for mod in ("numpy", "transformers", "safetensors", "cv2", "onnxruntime", "triton", "sageattention"):
         try:
             m = importlib.import_module(mod)
             print("%-12s %s" % (mod, getattr(m, "__version__", "?")))
         except Exception as e:
             print("%-12s MISSING (%s)" % (mod, e))
             fail(problems, "%s 无法导入：%s" % (mod, e))
+    try:
+        from comfy.ldm.modules import attention as comfy_attention
+        sage_ok = bool(comfy_attention.SAGE_ATTENTION_IS_AVAILABLE)
+        print("ComfyUI SageAttention:", "AVAILABLE" if sage_ok else "UNAVAILABLE")
+        if not sage_ok:
+            fail(problems, "ComfyUI 未启用 SageAttention")
+    except Exception as e:
+        fail(problems, "检查 ComfyUI SageAttention 失败：%s" % e)
 
     section("Colab 环境变量")
     for key in ("COLAB_GPU", "COLAB_TPU_ADDR", "COLAB_RELEASE_TAG", "COLAB_JUPYTER_IP"):
@@ -236,6 +244,14 @@ def main():
             fail(problems, "comfyui-rb-bridge 节点没有加载（RB_StringBridge 不存在）")
     except Exception as e:
         fail(problems, "检查 comfyui-rb-bridge 失败：%s" % e)
+    try:
+        status, data = get_json(base + "/api/object_info/QwenImage21SageAttentionT8")
+        present = "QwenImage21SageAttentionT8" in data
+        print("QwenImage21SageAttentionT8:", "LOADED" if present else "MISSING")
+        if not present:
+            fail(problems, "QwenImage21SageAttentionT8 节点没有加载")
+    except Exception as e:
+        fail(problems, "检查 QwenImage21SageAttentionT8 失败：%s" % e)
     try:
         status, data = get_json(base + "/api/object_info/HotReload_Terminal")
         if "HotReload_Terminal" in data:

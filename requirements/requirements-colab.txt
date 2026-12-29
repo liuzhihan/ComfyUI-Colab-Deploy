@@ -6,7 +6,7 @@
 # 脚本也会自动过滤掉节点 requirements 里对这几个包的版本锁定。
 
 # --- 常用补充（按需取消注释）---
-# sageattention            # T8 / KJ 的 Sage 注意力后端；T4 上不一定更快，先测再开
+sageattention==1.0.6       # T8 SageAttention：Triton 版支持 T4(SM75)；2.x 仅支持 SM80+
 onnxruntime<2              # 人脸检测等 ONNX 节点；CPU 版在 T4 + CUDA 13 上更稳
 # onnxruntime-gpu          # 可选 GPU 版；与 CUDA 13 可能有驱动兼容问题，不要和 CPU 版同时安装
 # insightface              # Impact-Pack FaceDetailer 依赖（节点 requirements 通常已包含）
