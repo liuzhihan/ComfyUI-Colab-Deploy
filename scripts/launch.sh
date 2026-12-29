@@ -141,21 +141,31 @@ start_cloudflared() {
     warn "cloudflared 下载失败；仅本地可访问 http://$LISTEN_ADDR:$PORT"
     return 0
   fi
-  : > "$CF_LOG"
-  nohup "$bin" tunnel --no-autoupdate --url "http://$LISTEN_ADDR:$PORT" >"$CF_LOG" 2>&1 &
-  echo $! > "$CF_PIDFILE"
-  local url="" i
-  for i in $(seq 1 30); do
-    url="$(grep -Eo 'https://[a-z0-9-]+\.trycloudflare\.com' "$CF_LOG" 2>/dev/null | head -n1 || true)"
-    [[ -n "$url" ]] && break
-    sleep 1
+  local attempt url="" i
+  for attempt in 1 2 3; do
+    : > "$CF_LOG"
+    nohup "$bin" tunnel --no-autoupdate --protocol "$TUNNEL_PROTOCOL" --url "http://$LISTEN_ADDR:$PORT" >"$CF_LOG" 2>&1 &
+    echo $! > "$CF_PIDFILE"
+    url=""
+    for i in $(seq 1 45); do
+      url="$(grep -Eo 'https://[a-z0-9-]+\.trycloudflare\.com' "$CF_LOG" 2>/dev/null | head -n1 || true)"
+      [[ -n "$url" ]] && break
+      # 进程已退出就不必等满 45 秒
+      kill -0 "$(cat "$CF_PIDFILE" 2>/dev/null)" 2>/dev/null || break
+      sleep 1
+    done
+    if [[ -n "$url" ]]; then
+      ok "公网 URL：$url"
+      printf '%s\n' "$url" > "$LOG_DIR/public_url.txt"
+      return 0
+    fi
+    warn "第 $attempt 次尝试没拿到 trycloudflare URL，cloudflared 日志末尾："
+    tail -n 15 "$CF_LOG" >&2 || true
+    stop_pidfile "$CF_PIDFILE"
+    sleep 2
   done
-  if [[ -n "$url" ]]; then
-    ok "公网 URL：$url"
-    printf '%s\n' "$url" > "$LOG_DIR/public_url.txt"
-  else
-    warn "30 秒内没拿到 trycloudflare URL，看日志：$CF_LOG"
-  fi
+  warn "cloudflared 三次都没成功（quick tunnel 可能被网络限制/限流）。可用 Colab 内置端口代理访问，见 README"
+  return 1
 }
 
 wait_ready() {

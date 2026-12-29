@@ -119,6 +119,15 @@ git add configs/version.lock.json && git commit -m "pin versions" && git push
 6. 第 5 格：`bash scripts/launch.sh`，拿到 `https://xxxx.trycloudflare.com`。
 7. 用完：`bash scripts/launch.sh --stop`，或在 Colab 里“断开并删除运行时”。
 
+> **拿不到 trycloudflare URL？** Colab 里 cloudflared 的 QUIC 常被拦，脚本已默认改用 `--protocol http2` 并自动重试 3 次。仍然失败就直接用 **Colab 内置端口代理**（你上次看到的那种“通道”，不经过 cloudflared）：
+>
+> ```python
+> from google.colab import output
+> output.serve_kernel_port_as_iframe(8188, height='100%')
+> ```
+>
+> 前提是 ComfyUI 已在本机 8188 跑着（`LISTEN_ADDR=127.0.0.1`，默认如此）。或者 `TUNNEL=none bash scripts/launch.sh` 只开本地，再用 iframe 嵌入。
+
 命令行等价：
 
 ```bash
