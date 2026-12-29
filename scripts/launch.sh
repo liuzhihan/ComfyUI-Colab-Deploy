@@ -162,10 +162,10 @@ start_cloudflared() {
   local bin
   bin="$(ensure_cloudflared || true)"
   if [[ -z "${bin:-}" ]]; then
-    warn "cloudflared 下载失败；仅本地可访问 http://$LISTEN_ADDR:$PORT"
-    return 0
+    warn "cloudflared 下载失败"
+    return 1
   fi
-  local attempt url="" i
+  local attempt url="" i code=""
   for attempt in 1 2 3; do
     : > "$CF_LOG"
     nohup "$bin" tunnel --no-autoupdate --protocol "$TUNNEL_PROTOCOL" --url "http://$LISTEN_ADDR:$PORT" >"$CF_LOG" 2>&1 &
@@ -179,9 +179,23 @@ start_cloudflared() {
       sleep 1
     done
     if [[ -n "$url" ]]; then
-      ok "公网 URL：$url"
-      printf '%s\n' "$url" > "$LOG_DIR/public_url.txt"
-      return 0
+      log "已生成候选 URL，正在验证公网连通性：$url"
+      for i in $(seq 1 6); do
+        code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 4 "$url/api/system_stats" 2>/dev/null || true)"
+        [[ "$code" == "200" ]] && break
+        kill -0 "$(cat "$CF_PIDFILE" 2>/dev/null)" 2>/dev/null || break
+        sleep 1
+      done
+      if [[ "$code" == "200" ]]; then
+        ok "公网 URL：$url（公网连通性验证通过）"
+        printf '%s\n' "$url" > "$LOG_DIR/public_url.txt"
+        return 0
+      fi
+      warn "第 $attempt 次尝试生成了 URL，但公网不可用（HTTP ${code:-000}）：$url"
+      tail -n 20 "$CF_LOG" >&2 || true
+      stop_pidfile "$CF_PIDFILE"
+      sleep 2
+      continue
     fi
     warn "第 $attempt 次尝试没拿到 trycloudflare URL，cloudflared 日志末尾："
     tail -n 15 "$CF_LOG" >&2 || true
@@ -205,7 +219,7 @@ start_localtunnel() {
     --conns "${LT_CONNS:-8}" --host "${LT_HOST:-https://loca.lt}" \
     --url-file "$LOG_DIR/public_url.txt" >"$LT_LOG" 2>&1 &
   echo $! > "$LT_PIDFILE"
-  local i url="" ip=""
+  local i url="" ip="" code=""
   for i in $(seq 1 40); do
     url="$(grep -Eo 'https://[a-z0-9-]+\.loca\.lt' "$LT_LOG" 2>/dev/null | head -n1 || true)"
     [[ -n "$url" ]] && break
@@ -213,8 +227,22 @@ start_localtunnel() {
     sleep 1
   done
   if [[ -n "$url" ]]; then
+    log "已生成候选 URL，正在验证公网连通性：$url"
+    for i in $(seq 1 6); do
+      code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 4 \
+        -H 'bypass-tunnel-reminder: 1' "$url/api/system_stats" 2>/dev/null || true)"
+      [[ "$code" == "200" ]] && break
+      kill -0 "$(cat "$LT_PIDFILE" 2>/dev/null)" 2>/dev/null || break
+      sleep 1
+    done
+    if [[ "$code" != "200" ]]; then
+      warn "localtunnel 生成了 URL，但公网不可用（HTTP ${code:-000}）：$url"
+      tail -n 15 "$LT_LOG" >&2 || true
+      stop_pidfile "$LT_PIDFILE"
+      return 1
+    fi
     ip="$(grep -Eo 'endpoint ip: [0-9.]+' "$LT_LOG" 2>/dev/null | head -n1 | awk '{print $3}' || true)"
-    ok "公网 URL（localtunnel）：$url"
+    ok "公网 URL（localtunnel）：$url（公网连通性验证通过）"
     if [[ -n "$ip" ]]; then
       log "首次打开会看到 loca.lt 提示页：Tunnel Endpoint IP 填 $ip（同一浏览器 7 天内只需一次）"
     fi
