@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
-# 启动 ComfyUI（后台或前台），可选 cloudflared quick tunnel。
+# 启动 ComfyUI（后台或前台），可选公网隧道：cloudflared（默认）或 localtunnel（loca.lt，备用）。
 # 用法：
 #   bash scripts/launch.sh             # 后台启动 + 打印 URL，日志在 Drive Accounts/<account>/logs
 #   bash scripts/launch.sh --fg        # 前台运行（Ctrl-C 停止）
-#   bash scripts/launch.sh --stop      # 停止当前账号的 ComfyUI 与 cloudflared
+#   bash scripts/launch.sh --stop      # 停止当前账号的 ComfyUI 与隧道进程
 #   bash scripts/launch.sh --status    # 查看状态
+#   TUNNEL=localtunnel bash scripts/launch.sh   # 强制走 loca.lt 备用通道
+#   TUNNEL=none bash scripts/launch.sh          # 不开公网，只用本地/Colab 内置代理
+#   TUNNEL=auto bash scripts/launch.sh          # 先 cloudflared，失败自动切 localtunnel
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/lib/common.sh"
@@ -33,8 +36,10 @@ VPY="$VENV_DIR/bin/python"
 
 PIDFILE="$LOG_DIR/comfyui.pid"
 CF_PIDFILE="$LOG_DIR/cloudflared.pid"
+LT_PIDFILE="$LOG_DIR/localtunnel.pid"
 COMFY_LOG="$LOG_DIR/comfyui.log"
 CF_LOG="$LOG_DIR/cloudflared.log"
+LT_LOG="$LOG_DIR/localtunnel.log"
 
 stop_pidfile() {
   local pf="$1"
@@ -49,6 +54,7 @@ stop_pidfile() {
 }
 
 do_stop() {
+  stop_pidfile "$LT_PIDFILE"
   stop_pidfile "$CF_PIDFILE"
   stop_pidfile "$PIDFILE"
   ok "已停止（账号 $COMFY_ACCOUNT）"
@@ -64,14 +70,20 @@ port_pid() {
 }
 
 do_status() {
-  local cp cfp url
+  local cp cfp ltp url url2 ip
   cp="$(port_pid || true)"
   cfp="$(cat "$CF_PIDFILE" 2>/dev/null || true)"
+  ltp="$(cat "$LT_PIDFILE" 2>/dev/null || true)"
   echo "账号：$COMFY_ACCOUNT"
   echo "ComfyUI：$([[ -n "$cp" ]] && echo "运行中 (pid $cp) http://$LISTEN_ADDR:$PORT" || echo '未运行')"
   echo "cloudflared：$([[ -n "$cfp" ]] && kill -0 "$cfp" 2>/dev/null && echo "运行中 (pid $cfp)" || echo '未运行')"
+  echo "localtunnel：$([[ -n "$ltp" ]] && kill -0 "$ltp" 2>/dev/null && echo "运行中 (pid $ltp)" || echo '未运行')"
   url="$(grep -Eo 'https://[a-z0-9-]+\.trycloudflare\.com' "$CF_LOG" 2>/dev/null | tail -n1 || true)"
-  [[ -n "$url" ]] && echo "公网 URL：$url"
+  url2="$(grep -Eo 'https://[a-z0-9-]+\.loca\.lt' "$LT_LOG" 2>/dev/null | tail -n1 || true)"
+  [[ -n "$url" ]] && echo "公网 URL（cloudflared）：$url"
+  [[ -n "$url2" ]] && echo "公网 URL（localtunnel）：$url2"
+  ip="$(grep -Eo 'endpoint ip: [0-9.]+' "$LT_LOG" 2>/dev/null | tail -n1 | awk '{print $3}' || true)"
+  [[ -n "$url2" && -n "$ip" ]] && echo "Tunnel Endpoint IP：$ip（loca.lt 首次提示页填这个）"
   [[ -f "$COMFY_LOG" ]] && echo "ComfyUI 日志：$COMFY_LOG（最后 5 行）" && tail -n 5 "$COMFY_LOG"
 }
 
@@ -153,7 +165,6 @@ export HF_HUB_DISABLE_TELEMETRY=1
 if [[ -n "$HF_ENDPOINT" ]]; then export HF_ENDPOINT; fi
 
 start_cloudflared() {
-  [[ "$TUNNEL" == "cloudflared" ]] || return 0
   local bin
   bin="$(ensure_cloudflared || true)"
   if [[ -z "${bin:-}" ]]; then
@@ -187,6 +198,62 @@ start_cloudflared() {
   return 1
 }
 
+# ---------- localtunnel（loca.lt）备用通道 ----------
+# 纯 Python 实现（scripts/lib/localtunnel.py），不依赖 Node.js，Colab 上 python3 直接可用。
+# 与 cloudflared 的区别：URL 形如 https://xxx.loca.lt；浏览器首次打开会有一个提示页，
+# 要填 “Tunnel Endpoint IP”（= 当前 Colab 公网 IP，脚本已打印）。
+start_localtunnel() {
+  local py="${PY_BIN:-python3}"
+  local script="$SCRIPT_DIR/lib/localtunnel.py"
+  [[ -f "$script" ]] || { warn "找不到 $script"; return 1; }
+  : > "$LT_LOG"
+  nohup "$py" -u "$script" --port "$PORT" --local-host "$LISTEN_ADDR" \
+    --conns "${LT_CONNS:-8}" --host "${LT_HOST:-https://loca.lt}" \
+    --url-file "$LOG_DIR/public_url.txt" >"$LT_LOG" 2>&1 &
+  echo $! > "$LT_PIDFILE"
+  local i url="" ip=""
+  for i in $(seq 1 40); do
+    url="$(grep -Eo 'https://[a-z0-9-]+\.loca\.lt' "$LT_LOG" 2>/dev/null | head -n1 || true)"
+    [[ -n "$url" ]] && break
+    kill -0 "$(cat "$LT_PIDFILE" 2>/dev/null)" 2>/dev/null || break
+    sleep 1
+  done
+  if [[ -n "$url" ]]; then
+    ip="$(grep -Eo 'endpoint ip: [0-9.]+' "$LT_LOG" 2>/dev/null | head -n1 | awk '{print $3}' || true)"
+    ok "公网 URL（localtunnel）：$url"
+    if [[ -n "$ip" ]]; then
+      log "首次打开会看到 loca.lt 提示页：Tunnel Endpoint IP 填 $ip（同一浏览器 7 天内只需一次）"
+    fi
+    return 0
+  fi
+  warn "localtunnel 没拿到 URL，日志末尾："
+  tail -n 15 "$LT_LOG" >&2 || true
+  stop_pidfile "$LT_PIDFILE"
+  return 1
+}
+
+start_tunnel() {
+  case "$TUNNEL" in
+    none|"") return 0 ;;
+    localtunnel|lt) start_localtunnel ;;
+    auto)
+      if ! start_cloudflared; then
+        warn "cloudflared 不可用，自动切到 localtunnel 备用通道"
+        start_localtunnel || warn "localtunnel 也没成功，只能用本地地址 / Colab 内置端口代理"
+      fi
+      ;;
+    cloudflared)
+      if ! start_cloudflared; then
+        if [[ "${TUNNEL_FALLBACK-localtunnel}" == "localtunnel" ]]; then
+          warn "cloudflared 失败，切到备用通道 localtunnel（TUNNEL_FALLBACK=localtunnel）"
+          start_localtunnel || warn "localtunnel 也没成功，只能用本地地址 / Colab 内置端口代理"
+        fi
+      fi
+      ;;
+    *) warn "未知 TUNNEL=$TUNNEL（可选 cloudflared | localtunnel | auto | none）" ;;
+  esac
+}
+
 wait_ready() {
   local i code=""
   for i in $(seq 1 120); do
@@ -201,9 +268,7 @@ cd "$COMFY_HOME"
 
 if [[ "$MODE" == "fg" ]]; then
   log "前台启动 ComfyUI：http://$LISTEN_ADDR:$PORT"
-  if [[ "$TUNNEL" == "cloudflared" ]]; then
-    start_cloudflared
-  fi
+  start_tunnel || true
   exec "$VPY" "${COMFY_ARGS[@]}"
 fi
 
@@ -221,6 +286,6 @@ else
   die "ComfyUI 启动失败，见 $COMFY_LOG"
 fi
 
-start_cloudflared
+start_tunnel || true
 do_status
 log "停止：bash scripts/launch.sh --stop"
