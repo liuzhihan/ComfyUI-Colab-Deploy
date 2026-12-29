@@ -57,7 +57,7 @@ for c in git curl tar sha256sum; do
   command -v "$c" >/dev/null 2>&1 && pass "命令：$c" || fail "缺少命令：$c"
 done
 
-# 4) Drive 目录
+# 4) Drive 目录（doctor 只读：不建目录。首次账号直接跑 bootstrap.sh，它会创建主目录）
 HAVE_DRIVE=0
 if resolve_master --soft 2>/dev/null; then
   HAVE_DRIVE=1
@@ -66,7 +66,7 @@ if resolve_master --soft 2>/dev/null; then
   ensure_dirs
   pass "目录已就绪：$MASTER_DIR/{Models,wheelhouse,Runtime,Outputs,Backup,Accounts}"
 else
-  fail "找不到 Drive 目录 $MASTER_DIRNAME（笔记本里先挂载 Drive，或把共享文件夹加入 MyDrive）"
+  fail "找不到 Drive 目录 $MASTER_DIRNAME：首次账号直接跑 bootstrap.sh（会自动创建）；共享账号请先在“我的云端硬盘”根目录给 $MASTER_DIRNAME 建快捷方式"
 fi
 
 # 5) 模型清单
