@@ -27,8 +27,8 @@ CELLS = [
 
 **使用顺序**：从上到下依次运行每个单元格即可。
 
-- 首次用主账号：`REPO_URL` 填你自己的 GitHub 仓库（`https://github.com/OWNER/ComfyUI-Colab-Deploy.git`），跑第 1~6 格。
-- 换其它账号：把主账号的 `AI_ComfyUI_Master` 共享给该账号（在对方 Drive 的“共享给我”里给 `AI_ComfyUI_Master` 建快捷方式放到“我的云端硬盘”根目录），然后用同一个 `REPO_URL` 跑第 1~6 格即可。
+- 首次用主账号：仓库已设为 public，直接从上到下跑第 1~6 格即可（第 2 格的 `REPO_URL` 已填好）。
+- 换其它账号：把主账号的 `AI_ComfyUI_Master` 共享给该账号（在对方 Drive 的“共享给我”里给 `AI_ComfyUI_Master` 建快捷方式放到“我的云端硬盘”根目录），然后同样从上到下跑第 1~6 格即可，不需要任何 GitHub 凭据。
 - 每个账号的 `user/input/logs` 由 `COMFY_ACCOUNT`（默认 `auto`）自动隔离，互不覆盖；模型、输出、wheelhouse 共用。
 """),
     md("## 1. 挂载 Google Drive 并确认 GPU 运行时"),
@@ -42,24 +42,25 @@ drive.mount('/content/drive')
 !python3 -c "import sys, torch; print(sys.version.split()[0], torch.__version__, torch.cuda.is_available(), torch.version.cuda)"
 """),
     md("""
-## 2. 填写仓库地址并拉取部署脚本
+## 2. 拉取部署脚本
 
-把 `REPO_URL` 改成你自己的私有仓库地址。**公开仓库可以直接填 HTTPS；私有仓库建议把 token 放进 Colab Secrets**（左侧钥匙图标，名字 `GH_TOKEN`，只授权本 notebook 访问），下面的代码会自动用它拼 URL。
+仓库已设为 **public**，直接用 HTTPS 克隆即可，不需要任何 GitHub 凭据，也不需要配置 Colab Secrets。
+如果以后改回 private，把 PAT 放进 Colab Secrets（左侧钥匙图标，名字 `GH_TOKEN`，勾 `repo` 权限），下面的代码会自动用它拼 URL。
 """),
     code("""
 import os, subprocess
 
-REPO_URL = "https://github.com/liuzhihan/ComfyUI-Colab-Deploy.git"   # <-- 改成你的仓库
+REPO_URL = "https://github.com/liuzhihan/ComfyUI-Colab-Deploy.git"
 REPO_DIR = "/content/ComfyUI-Colab-Deploy"
 
-# 私有仓库：从 Colab Secrets 读 GH_TOKEN（可选）
+# 仓库是 public：下面的 GH_TOKEN 逻辑默认不会触发（读不到就跳过），保留只为以后改回 private
 try:
     from google.colab import userdata
     tok = userdata.get('GH_TOKEN')
     if tok and REPO_URL.startswith('https://github.com/'):
         REPO_URL = REPO_URL.replace('https://github.com/', f'https://x-access-token:{tok}@github.com/', 1)
 except Exception as e:
-    print('未使用 Colab Secrets（公开仓库可忽略）:', e)
+    print('未使用 Colab Secrets（public 仓库不需要，可忽略）:', e)
 
 if os.path.isdir(os.path.join(REPO_DIR, '.git')):
     !git -C {REPO_DIR} fetch --depth 1 origin main && git -C {REPO_DIR} reset --hard origin/main

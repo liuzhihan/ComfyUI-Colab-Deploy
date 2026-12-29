@@ -112,7 +112,7 @@ git add configs/version.lock.json && git commit -m "pin versions" && git push
 1. 用浏览器登录该账号打开 `ComfyUI-Colab.ipynb`（从 GitHub 打开）。
 2. 运行时 -> 更改运行时类型：Python 3 + T4 GPU。
 3. 第 1 格：挂载 Drive。
-4. 第 2 格：改 `REPO_URL` 为你的仓库，拉取脚本（私有仓库用 Colab Secrets `GH_TOKEN`）。
+4. 第 2 格：直接跑，拉取脚本（仓库是 public，不需要任何 GitHub 凭据；改回 private 才需要 Colab Secrets `GH_TOKEN`）。
 5. 第 4 格：`bash scripts/bootstrap.sh`。
    - 首次：git clone + pip 安装（约 3~8 分钟），结束后状态指纹写到 Drive。
    - 之后同账号/其它账号（清单没变）：跳过 pip，只 git 同步（几十秒）。
@@ -209,5 +209,5 @@ bash scripts/sync_models.sh --verify    # 只校验已有文件
 ## 安全提醒
 
 - `cloudflared` quick tunnel 的 URL 是公开可达的，**没有鉴权**；知道链接的人可以提交任务、看输出。用完即 `--stop` 或断开 Colab 运行时。不要把 URL 发到公开群。
-- `GH_TOKEN` 只放 Colab Secrets 或本机环境变量，不要写进 `configs/`（`configs/colab.local.env`、`*.token` 已被 `.gitignore` 忽略）。
+- 仓库当前为 public；若改回 private，`GH_TOKEN` 只放 Colab Secrets 或本机环境变量，不要写进 `configs/`（`configs/colab.local.env`、`*.token` 已被 `.gitignore` 忽略）。
 - 共享 Drive 文件夹给其它账号时选“编辑者”；模型很大，不要给“查看者”以外的陌生账号。
