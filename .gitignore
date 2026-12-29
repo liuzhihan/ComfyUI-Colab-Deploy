@@ -20,3 +20,6 @@ configs/colab.local.env
 *.pth
 *.onnx
 *.whl
+
+# shell 临时产物
+mycommand.txt
