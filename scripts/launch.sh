@@ -70,33 +70,27 @@ port_pid() {
 }
 
 do_status() {
-  local cp cfp ltp url url2 ip
+  local cp cfp ltp cf_alive=0 lt_alive=0 url url2 ip
   cp="$(port_pid || true)"
   cfp="$(cat "$CF_PIDFILE" 2>/dev/null || true)"
   ltp="$(cat "$LT_PIDFILE" 2>/dev/null || true)"
+  [[ -n "$cfp" ]] && kill -0 "$cfp" 2>/dev/null && cf_alive=1
+  [[ -n "$ltp" ]] && kill -0 "$ltp" 2>/dev/null && lt_alive=1
   echo "账号：$COMFY_ACCOUNT"
   echo "ComfyUI：$([[ -n "$cp" ]] && echo "运行中 (pid $cp) http://$LISTEN_ADDR:$PORT" || echo '未运行')"
-  echo "cloudflared：$([[ -n "$cfp" ]] && kill -0 "$cfp" 2>/dev/null && echo "运行中 (pid $cfp)" || echo '未运行')"
-  echo "localtunnel：$([[ -n "$ltp" ]] && kill -0 "$ltp" 2>/dev/null && echo "运行中 (pid $ltp)" || echo '未运行')"
+  echo "cloudflared：$([[ "$cf_alive" == "1" ]] && echo "运行中 (pid $cfp)" || echo '未运行')"
+  echo "localtunnel：$([[ "$lt_alive" == "1" ]] && echo "运行中 (pid $ltp)" || echo '未运行')"
   url="$(grep -Eo 'https://[a-z0-9-]+\.trycloudflare\.com' "$CF_LOG" 2>/dev/null | tail -n1 || true)"
   url2="$(grep -Eo 'https://[a-z0-9-]+\.loca\.lt' "$LT_LOG" 2>/dev/null | tail -n1 || true)"
-  [[ -n "$url" ]] && echo "公网 URL（cloudflared）：$url"
-  [[ -n "$url2" ]] && echo "公网 URL（localtunnel）：$url2"
+  [[ "$cf_alive" == "1" && -n "$url" ]] && echo "公网 URL（cloudflared）：$url"
+  [[ "$lt_alive" == "1" && -n "$url2" ]] && echo "公网 URL（localtunnel）：$url2"
   ip="$(grep -Eo 'endpoint ip: [0-9.]+' "$LT_LOG" 2>/dev/null | tail -n1 | awk '{print $3}' || true)"
-  [[ -n "$url2" && -n "$ip" ]] && echo "Tunnel Endpoint IP：$ip（loca.lt 首次提示页填这个）"
+  [[ "$lt_alive" == "1" && -n "$url2" && -n "$ip" ]] && echo "Tunnel Endpoint IP：$ip（loca.lt 首次提示页填这个）"
   [[ -f "$COMFY_LOG" ]] && echo "ComfyUI 日志：$COMFY_LOG（最后 5 行）" && tail -n 5 "$COMFY_LOG"
 }
 
 if [[ "$MODE" == "stop" ]]; then do_stop; exit 0; fi
 if [[ "$MODE" == "status" ]]; then do_status; exit 0; fi
-
-# 已有实例在跑就不重复启动
-EXISTING="$(port_pid || true)"
-if [[ -n "$EXISTING" && "$MODE" != "fg" ]]; then
-  warn "端口 $PORT 已有进程（pid $EXISTING）。如需重启：bash scripts/launch.sh --stop && bash scripts/launch.sh"
-  do_status
-  exit 0
-fi
 
 # ---------- cloudflared 二进制 ----------
 # Drive 挂载点（/content/drive）在 Colab 里是 noexec 的，二进制放在 Drive 上会
@@ -253,6 +247,38 @@ start_tunnel() {
     *) warn "未知 TUNNEL=$TUNNEL（可选 cloudflared | localtunnel | auto | none）" ;;
   esac
 }
+
+# 已有 ComfyUI 实例时不重复启动它，但如果隧道没在跑就补启动隧道的。
+EXISTING="$(port_pid || true)"
+if [[ -n "$EXISTING" && "$MODE" != "fg" ]]; then
+  warn "端口 $PORT 已有 ComfyUI 进程（pid $EXISTING），不重复启动"
+  tunnel_alive=0
+  case "$TUNNEL" in
+    none|"") ;;
+    cloudflared)
+      cfp="$(cat "$CF_PIDFILE" 2>/dev/null || true)"
+      ltp="$(cat "$LT_PIDFILE" 2>/dev/null || true)"
+      [[ -n "$cfp" ]] && kill -0 "$cfp" 2>/dev/null && tunnel_alive=1
+      [[ -n "$ltp" ]] && kill -0 "$ltp" 2>/dev/null && tunnel_alive=1
+      ;;
+    localtunnel|lt)
+      ltp="$(cat "$LT_PIDFILE" 2>/dev/null || true)"
+      [[ -n "$ltp" ]] && kill -0 "$ltp" 2>/dev/null && tunnel_alive=1
+      ;;
+    auto)
+      cfp="$(cat "$CF_PIDFILE" 2>/dev/null || true)"
+      ltp="$(cat "$LT_PIDFILE" 2>/dev/null || true)"
+      [[ -n "$cfp" ]] && kill -0 "$cfp" 2>/dev/null && tunnel_alive=1
+      [[ -n "$ltp" ]] && kill -0 "$ltp" 2>/dev/null && tunnel_alive=1
+      ;;
+  esac
+  if [[ "$tunnel_alive" == "0" ]]; then
+    log "当前没有可用的公网隧道，补启动（TUNNEL=$TUNNEL）..."
+    start_tunnel || true
+  fi
+  do_status
+  exit 0
+fi
 
 wait_ready() {
   local i code=""
