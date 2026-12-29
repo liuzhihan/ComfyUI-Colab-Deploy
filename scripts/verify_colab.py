@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Colab 端自检：检查运行时、Drive、模型、节点、版本锁和 ComfyUI API。
 
-用法：python3 scripts/verify_colab.py
+用法：python3 scripts/verify_colab.py（Colab 中会自动切到 /content/venv）
 """
 import importlib
 import json
@@ -16,6 +16,21 @@ import urllib.request
 
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+VENV_DIR = "/content/venv"
+
+
+def use_runtime_python():
+    """从系统 python3 启动时，切到 ComfyUI 实际使用的 venv。"""
+    venv_python = os.path.join(VENV_DIR, "bin", "python")
+    if not os.path.isfile(venv_python) or not os.access(venv_python, os.X_OK):
+        return
+    if os.path.realpath(sys.prefix) == os.path.realpath(VENV_DIR):
+        return
+    print("[INFO] 切换到运行环境：", venv_python)
+    os.execv(venv_python, [venv_python, os.path.abspath(__file__), *sys.argv[1:]])
+
+
+use_runtime_python()
 
 
 def section(title):
@@ -66,6 +81,7 @@ def main():
 
     section("Python / OS")
     print("python", sys.version.split()[0], "|", platform.platform())
+    print("executable:", sys.executable)
     try:
         out = subprocess.run(
             ["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader"],

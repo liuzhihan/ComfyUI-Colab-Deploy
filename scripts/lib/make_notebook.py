@@ -140,7 +140,7 @@ print(output.eval_js('google.colab.kernel.proxyPort(8188)'))
 """),
     code("""
 %cd /content/ComfyUI-Colab-Deploy
-!python3 {REPO_DIR}/scripts/verify_colab.py
+!/content/venv/bin/python {REPO_DIR}/scripts/verify_colab.py
 """),
     md("""
 ## 7. 备份工作流/配置，并创建运行时快照
