@@ -63,4 +63,11 @@ fi
 
 # 3) 生成/更新本地辅助配置（ComfyUI 的 extra_model_paths 不需要，直接用 CLI 参数）
 mkdir -p "$COMFY_HOME" "$VENV_DIR" "$TEMP_DIR" "$PREVIEWS_DIR"
+
+# 4) MODELS_MODE=local：模型放 Colab 本地盘，会话开始时按清单从 HuggingFace 拉（不占 Drive 配额）
+if [[ "${MODELS_MODE:-drive}" == "local" ]]; then
+  log "MODELS_MODE=local：把模型下载到 $MODELS_DIR（不占 Drive 配额；下次新会话需重新下载）"
+  bash "$SCRIPT_DIR/sync_models.sh" || warn "模型同步有失败项（见上方输出），可稍后重跑 bash scripts/sync_models.sh"
+fi
+
 log "bootstrap 完成。下一步：bash scripts/launch.sh"

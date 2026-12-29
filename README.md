@@ -85,9 +85,14 @@ git push -u origin main
 
 > 模型、venv、wheel、`__pycache__` 已被 `.gitignore` / `.gitattributes` 排除，不要提交进 GitHub。
 
-### 2. 放模型到 Drive
+### 2. 模型放哪（两种模式）
 
-把已有模型放到 `MyDrive/AI_ComfyUI_Master/Models/` 对应子目录：
+`configs/colab.env` 的 `MODELS_MODE` 决定模型位置：
+
+- `local`（当前默认）：模型下载到 Colab 本地盘 `/content/models`，**不占 Drive 配额**。每次新会话 `bootstrap.sh` 按 `configs/models_manifest.json` 里的 HuggingFace 直链 + sha256 自动下载（4 个文件合计约 17.3 GB）。`face_yolov8n.pt` 6 MB，另 3 个 Qwen 文件来自 `Comfy-Org/Qwen-Image-2.1`。
+- `drive`：模型放 `MyDrive/AI_ComfyUI_Master/Models/`，所有账号共享一份；Drive 只有 15GB 时放不下（需升级）。
+
+Drive 模式对应路径：
 
 ```
 diffusion_models/qwen_image_2.1_int8_convrot.safetensors
@@ -96,7 +101,7 @@ text_encoders/qwen3vl_8b_int8_convrot.safetensors
 ultralytics/bbox/face_yolov8n.pt
 ```
 
-`configs/models_manifest.json` 里已列好这 4 个目标路径；前 3 个的 `url`/`sha256` 留空，填上直链后可用 `bash scripts/sync_models.sh` 自动下载并校验。`face_yolov8n.pt` 已带 HuggingFace 地址。
+`configs/models_manifest.json` 已填好这 4 个的 HuggingFace 直链、文件大小和 sha256，`bash scripts/sync_models.sh` 会按清单下载并校验。
 
 ### 3. 固定版本（推荐环境跑通后做一次）
 
