@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# 启动 ComfyUI（后台或前台），可选公网隧道：cloudflared（默认）或 localtunnel（loca.lt，备用）。
+# 启动 ComfyUI（后台或前台），可选公网隧道：localtunnel（loca.lt，默认）或 cloudflared（备用）。
 # 用法：
 #   bash scripts/launch.sh             # 后台启动 + 打印 URL，日志在 Drive Accounts/<account>/logs
 #   bash scripts/launch.sh --fg        # 前台运行（Ctrl-C 停止）
 #   bash scripts/launch.sh --stop      # 停止当前账号的 ComfyUI 与隧道进程
 #   bash scripts/launch.sh --status    # 查看状态
-#   TUNNEL=localtunnel bash scripts/launch.sh   # 强制走 loca.lt 备用通道
+#   TUNNEL=localtunnel bash scripts/launch.sh   # 强制走 loca.lt 主通道
+#   TUNNEL=cloudflared bash scripts/launch.sh   # 强制走 trycloudflare 备用通道
 #   TUNNEL=none bash scripts/launch.sh          # 不开公网，只用本地/Colab 内置代理
-#   TUNNEL=auto bash scripts/launch.sh          # 先 cloudflared，失败自动切 localtunnel
+#   TUNNEL=auto bash scripts/launch.sh          # 先 localtunnel，失败自动切 cloudflared
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/lib/common.sh"
@@ -206,7 +207,7 @@ start_cloudflared() {
   return 1
 }
 
-# ---------- localtunnel（loca.lt）备用通道 ----------
+# ---------- localtunnel（loca.lt）主通道 ----------
 # 纯 Python 实现（scripts/lib/localtunnel.py），不依赖 Node.js，Colab 上 python3 直接可用。
 # 与 cloudflared 的区别：URL 形如 https://xxx.loca.lt；浏览器首次打开会有一个提示页，
 # 要填 “Tunnel Endpoint IP”（= 当前 Colab 公网 IP，脚本已打印）。
@@ -257,11 +258,18 @@ start_localtunnel() {
 start_tunnel() {
   case "$TUNNEL" in
     none|"") return 0 ;;
-    localtunnel|lt) start_localtunnel ;;
+    localtunnel|lt)
+      if ! start_localtunnel; then
+        if [[ "${TUNNEL_FALLBACK-cloudflared}" == "cloudflared" ]]; then
+          warn "localtunnel 失败，切到备用通道 cloudflared（TUNNEL_FALLBACK=cloudflared）"
+          start_cloudflared || warn "cloudflared 也没成功，只能用本地地址 / Colab 内置端口代理"
+        fi
+      fi
+      ;;
     auto)
-      if ! start_cloudflared; then
-        warn "cloudflared 不可用，自动切到 localtunnel 备用通道"
-        start_localtunnel || warn "localtunnel 也没成功，只能用本地地址 / Colab 内置端口代理"
+      if ! start_localtunnel; then
+        warn "localtunnel 不可用，自动切到 cloudflared 备用通道"
+        start_cloudflared || warn "cloudflared 也没成功，只能用本地地址 / Colab 内置端口代理"
       fi
       ;;
     cloudflared)

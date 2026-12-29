@@ -102,15 +102,16 @@ else:
     md("""
 ## 5. 启动 ComfyUI + 公网链接
 
-后台启动，等 `/system_stats` 返回 200 后打印公网链接。默认走 **cloudflared**（`https://xxxx.trycloudflare.com`）；三次拿不到 URL 会**自动切到 localtunnel 备用通道**（`https://xxxx.loca.lt`，纯 Python 实现，不依赖 Node.js）。**链接每次重启都会变，而且知道链接的人就能用你的 GPU**，用完在 Colab 里停止运行时即可失效。
+后台启动，等 `/system_stats` 返回 200 后打印公网链接。默认走 **localtunnel**（`https://xxxx.loca.lt`，纯 Python 实现，不依赖 Node.js），并验证公网确实可以访问；失败时自动切到 cloudflared 备用通道（`https://xxxx.trycloudflare.com`）。**链接每次重启都会变，而且知道链接的人就能用你的 GPU**，用完在 Colab 里停止运行时即可失效。
 
 **loca.lt 首次打开会看到 “Tunnel website ahead!” 提示页**，要填 `Tunnel Endpoint IP`（当前 Colab 的公网 IP，`launch.sh` 输出里已打印 `endpoint ip: x.x.x.x`，`bash scripts/launch.sh --status` 也会显示）。填一次，同一浏览器 7 天内有效。
 
 想手动指定隧道：
 
 ```bash
-TUNNEL=localtunnel bash scripts/launch.sh   # 直接用 loca.lt
-TUNNEL=auto bash scripts/launch.sh          # 先 cloudflared，失败自动切 localtunnel
+TUNNEL=localtunnel bash scripts/launch.sh   # 主通道（默认）
+TUNNEL=cloudflared bash scripts/launch.sh   # 备用通道
+TUNNEL=auto bash scripts/launch.sh          # 先 localtunnel，失败自动切 cloudflared
 TUNNEL=none bash scripts/launch.sh          # 只开本地，用下面的 Colab 内置代理
 ```
 

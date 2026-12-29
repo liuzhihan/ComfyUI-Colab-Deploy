@@ -40,7 +40,7 @@ ComfyUI-Colab-Deploy
 │   ├── bootstrap.sh             # 一键：restore + install
 │   ├── restore.sh               # GitHub -> /content/ComfyUI（可选 --from-snapshot）
 │   ├── install_dependencies.sh  # 建 venv、过滤 requirements、安装、写状态指纹、同步 wheelhouse
-│   ├── launch.sh                # 启动 ComfyUI（后台/--fg/--stop/--status）+ cloudflared
+│   ├── launch.sh                # 启动 ComfyUI（后台/--fg/--stop/--status）+ localtunnel/cloudflared
 │   ├── snapshot.sh              # 把 /content/ComfyUI 打成快照放 Drive
 │   ├── backup.sh                # 把工作流/配置/仓库打包到 Drive/Backup
 │   ├── pin_versions.sh          # 写 version.lock.json
@@ -121,18 +121,19 @@ git add configs/version.lock.json && git commit -m "pin versions" && git push
 5. 第 4 格：`bash scripts/bootstrap.sh`。
    - 首次：git clone + pip 安装（约 3~8 分钟），结束后状态指纹写到 Drive。
    - 之后同账号/其它账号（清单没变）：跳过 pip，只 git 同步（几十秒）。
-6. 第 5 格：`bash scripts/launch.sh`，拿到 `https://xxxx.trycloudflare.com`。
+6. 第 5 格：`bash scripts/launch.sh`，拿到 `https://xxxx.loca.lt`。
 7. 用完：`bash scripts/launch.sh --stop`，或在 Colab 里“断开并删除运行时”。
 
-> **拿不到 trycloudflare URL？** Colab 里 cloudflared 的 QUIC 常被拦，脚本已默认改用 `--protocol http2` 并自动重试 3 次。三次都失败会自动切到 **localtunnel（loca.lt）备用通道**（`TUNNEL_FALLBACK=localtunnel`，纯 Python 实现，不依赖 Node.js），输出形如 `https://xxx.loca.lt`。也可以手动指定：
+> **默认隧道是 localtunnel（loca.lt）**：纯 Python 实现，不依赖 Node.js。启动后会验证公网 `/api/system_stats` 确实返回 200，验证失败则自动切到 cloudflared（`--protocol http2`，最多重试 3 次）。也可以手动指定：
 >
 > ```bash
-> TUNNEL=localtunnel bash scripts/launch.sh     # 直接走 loca.lt
-> TUNNEL=auto bash scripts/launch.sh            # 先 cloudflared，失败自动切 localtunnel
+> TUNNEL=localtunnel bash scripts/launch.sh     # 主通道（默认）
+> TUNNEL=cloudflared bash scripts/launch.sh     # 备用通道
+> TUNNEL=auto bash scripts/launch.sh            # 先 localtunnel，失败自动切 cloudflared
 > TUNNEL=none bash scripts/launch.sh            # 只开本地，用 Colab 内置代理
 > ```
 >
-> **loca.lt 首次打开会有一个“Tunnel website ahead!”提示页**，要求填 `Tunnel Endpoint IP`（就是当前 Colab 的公网 IP）。`launch.sh` 启动时会把 IP 打印出来（`endpoint ip: 34.42.65.29` 这种），填进去点 Continue 即可；同一浏览器 7 天内只需填一次。`bash scripts/launch.sh --status` 也会回显 `公网 URL（localtunnel）` 和 `Tunnel Endpoint IP`。
+> **loca.lt 首次打开会有一个“Tunnel website ahead!”提示页**，要求填 `Tunnel Endpoint IP`（就是当前 Colab 的公网 IP）。`launch.sh` 启动时会把 IP 打印出来（`Tunnel Endpoint IP：34.42.65.29` 这种），填进去点 Continue 即可；同一浏览器 7 天内只需填一次。`bash scripts/launch.sh --status` 也会回显 `公网 URL（localtunnel）` 和 `Tunnel Endpoint IP`。
 >
 > 再不行还有 **Colab 内置端口代理**（你上次看到的那种“通道”，不经过任何隧道）：
 >
@@ -225,9 +226,9 @@ bash scripts/sync_models.sh --verify    # 只校验已有文件
 | `import torch` 失败 | 运行时选成了 CPU/TPU；改为 T4 GPU 后重开 |
 | 节点 import 报 `libGL.so.1` | 某个节点 requirements 写了 `opencv-python`；`req_tool.py` 已替换成 headless，重跑 `install_dependencies.sh --force` |
 | 节点报 `numpy` 版本不兼容 | 确认没有把 numpy 装进 `/content/venv`；`req_tool.py` 已过滤 numpy。若确实需要改版本，在 `requirements-colab.txt` 里显式写并调整过滤逻辑 |
-| `trycloudflare.com` 链接打不开 | 隧道进程挂了：`bash scripts/launch.sh --stop && bash scripts/launch.sh`；或看 `Accounts/<acc>/logs/cloudflared.log`。也可以直接换备用通道：`TUNNEL=localtunnel bash scripts/launch.sh` |
+| `trycloudflare.com` 链接打不开 | 备用 cloudflared 隧道没有真正注册：`bash scripts/launch.sh --stop && bash scripts/launch.sh`；或看 `Accounts/<acc>/logs/cloudflared.log`。默认应使用 localtunnel：`TUNNEL=localtunnel bash scripts/launch.sh` |
 | `loca.lt` 打开显示 “Tunnel website ahead!” 511 | 正常：loca.lt 的反滥用提示页，把页面上显示的 IP 填进输入框（或直接点 `endpoint-ip` 复制）。这个 IP 就是 `launch.sh` 打印的 `Tunnel Endpoint IP`；同一浏览器 7 天内只需填一次。脚本/API 调用方可以带 `bypass-tunnel-reminder` 请求头跳过 |
-| `loca.lt` 提示 502 / 连接很慢 | localtunnel 免费服务端有并发限制，`LT_CONNS`（默认 8）是客户端并发隧道数，调大更稳；ComfyUI 大图/视频传输建议优先用 cloudflared，loca.lt 作为备用 |
+| `loca.lt` 提示 502 / 连接很慢 | localtunnel 免费服务端有并发限制，`LT_CONNS`（默认 8）是客户端并发隧道数；也可以临时切换：`TUNNEL=cloudflared bash scripts/launch.sh` |
 | ComfyUI 启动超时 | 看 `Accounts/<acc>/logs/comfyui.log` 最后 40 行；常见是节点缺依赖，单独重跑 `install_dependencies.sh --force` |
 | KSampler 报缺少采样器 `deis_2m` / `res_2m` | 这是 RES4LYF 节点注册的采样器名（不是 ComfyUI 内置）。`version.json` 已加入 `RES4LYF`，跑一次 `restore.sh`（或 `bootstrap.sh`）后重启 `launch.sh`；日志里应有 `[OK] RES4LYF @ ...` 和 `(RES4LYF) Importing beta samplers.` |
 | 想只在本机看（不开公网） | `TUNNEL=none bash scripts/launch.sh` |
