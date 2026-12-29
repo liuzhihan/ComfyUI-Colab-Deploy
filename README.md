@@ -230,7 +230,7 @@ bash scripts/sync_models.sh --verify    # 只校验已有文件
 | `loca.lt` 提示 502 / 连接很慢 | localtunnel 免费服务端有并发限制，`LT_CONNS`（默认 8）是客户端并发隧道数；也可以临时切换：`TUNNEL=cloudflared bash scripts/launch.sh` |
 | ComfyUI 启动超时 | 看 `Accounts/<acc>/logs/comfyui.log` 最后 40 行；常见是节点缺依赖，单独重跑 `install_dependencies.sh --force` |
 | 运行工作流报 `cache_key_set` / `KeyError` / `Event loop is closed` | 旧版 `ComfyUI-LG_HotReload` 与当前 ComfyUI 缓存不兼容；该节点已从部署清单彻底移除。更新仓库后重跑 `restore.sh` 并重启，脚本会清理正常目录和 `.disabled` 残留 |
-| `QwenImage21SageAttentionT8` 报 `SageAttention is not installed` | T4 使用 `sageattention==1.0.6`（Triton 版），不要装只支持 SM80+ 的 2.x。更新仓库后重跑 `install_dependencies.sh`，确认自检显示 `ComfyUI SageAttention: AVAILABLE`，再重启 ComfyUI |
+| `QwenImage21SageAttentionT8` 报 `SageAttention is not installed` 或 Triton SM75 编译错误 | SageAttention 内核要求 SM80+，T4(SM75) 无法运行。更新仓库后重跑 `restore.sh`，脚本会给 T8 插件应用安全直通补丁（节点保留但自动使用原生注意力），确认自检显示 `T8 T4 Sage fallback: OK`，再重启 ComfyUI |
 | KSampler 报缺少采样器 `deis_2m` / `res_2m` | 这是 RES4LYF 节点注册的采样器名（不是 ComfyUI 内置）。`version.json` 已加入 `RES4LYF`，跑一次 `restore.sh`（或 `bootstrap.sh`）后重启 `launch.sh`；日志里应有 `[OK] RES4LYF @ ...` 和 `(RES4LYF) Importing beta samplers.` |
 | 想只在本机看（不开公网） | `TUNNEL=none bash scripts/launch.sh` |
 | 隧道进程状态/URL | `bash scripts/launch.sh --status`（同时列出 cloudflared 与 localtunnel 两个 URL 及 Endpoint IP） |

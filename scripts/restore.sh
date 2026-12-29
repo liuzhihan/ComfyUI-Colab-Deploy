@@ -33,6 +33,14 @@ remove_retired_nodes() {
   [[ "$removed" == "1" ]] && ok "已清理废弃节点：ComfyUI-LG_HotReload"
 }
 
+patch_t8_for_t4() {
+  local nodes_py="$COMFY_HOME/custom_nodes/Comfyui-Qwen-Image-2.1-BlockCache-T8/nodes.py"
+  [[ -f "$nodes_py" ]] || return 0
+  "$PY_BIN" "$SCRIPT_DIR/lib/patch_t8_t4.py" "$nodes_py" \
+    || die "Qwen T8 插件 T4 兼容补丁失败"
+  ok "已确保 Qwen T8 Sage 节点在 T4 上安全直通"
+}
+
 # 快照恢复：Drive/Runtime/snapshots/<runtime>/latest.tar + latest.manifest
 try_snapshot_restore() {
   local tar_name manifest_name want_sig got_sig
@@ -58,6 +66,7 @@ try_snapshot_restore() {
   tar -C "$(dirname "$COMFY_HOME")" -xzf "$SNAPSHOT_DIR/$tar_name" || { warn "快照解压失败，回退 git"; return 1; }
   [[ -f "$COMFY_HOME/main.py" ]] || { warn "快照里没有 main.py，回退 git"; return 1; }
   remove_retired_nodes
+  patch_t8_for_t4
   ok "已从快照恢复：$COMFY_HOME"
   return 0
 }
@@ -192,6 +201,7 @@ while IFS=$'\t' read -r name url ref; do
 done < <(read_repos)
 
 remove_retired_nodes
+patch_t8_for_t4
 
 # custom_nodes 里如果存在旧版残留目录（不在清单里的），保留不动，避免误删用户自己装的节点
 ok "代码恢复完成：$COMFY_HOME"

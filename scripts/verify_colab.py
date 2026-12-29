@@ -107,7 +107,7 @@ def main():
             fail(problems, "torch.cuda.is_available() 为 False")
     except Exception as e:
         fail(problems, "torch import 失败：%s" % e)
-    for mod in ("numpy", "transformers", "safetensors", "cv2", "onnxruntime", "triton", "sageattention"):
+    for mod in ("numpy", "transformers", "safetensors", "cv2", "onnxruntime"):
         try:
             m = importlib.import_module(mod)
             print("%-12s %s" % (mod, getattr(m, "__version__", "?")))
@@ -119,7 +119,7 @@ def main():
         sage_ok = bool(comfy_attention.SAGE_ATTENTION_IS_AVAILABLE)
         print("ComfyUI SageAttention:", "AVAILABLE" if sage_ok else "UNAVAILABLE")
         if not sage_ok:
-            fail(problems, "ComfyUI 未启用 SageAttention")
+            print("[INFO] SageAttention 未安装；T4 上 T8 节点将直通原生注意力")
     except Exception as e:
         fail(problems, "检查 ComfyUI SageAttention 失败：%s" % e)
 
@@ -252,6 +252,16 @@ def main():
             fail(problems, "QwenImage21SageAttentionT8 节点没有加载")
     except Exception as e:
         fail(problems, "检查 QwenImage21SageAttentionT8 失败：%s" % e)
+    try:
+        t8_nodes = "/content/ComfyUI/custom_nodes/Comfyui-Qwen-Image-2.1-BlockCache-T8/nodes.py"
+        patched = os.path.isfile(t8_nodes) and "T4_T8_SAGE_FALLBACK" in open(
+            t8_nodes, encoding="utf-8", errors="replace"
+        ).read()
+        print("T8 T4 Sage fallback:", "OK" if patched else "MISSING")
+        if not patched:
+            fail(problems, "Qwen T8 插件缺少 T4 安全直通补丁（重跑 restore.sh）")
+    except Exception as e:
+        fail(problems, "检查 Qwen T8 T4 兼容补丁失败：%s" % e)
     try:
         status, data = get_json(base + "/api/object_info/HotReload_Terminal")
         if "HotReload_Terminal" in data:
