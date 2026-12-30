@@ -89,8 +89,9 @@ git push -u origin main
 
 `configs/colab.env` 的 `MODELS_MODE` 决定模型位置：
 
-- `local`（当前默认）：模型下载到 Colab 本地盘 `/content/models`，**不占 Drive 配额**。每次新会话 `bootstrap.sh` 按 `configs/models_manifest.json` 里的 HuggingFace 直链 + sha256 自动下载（14 个文件合计约 22.7 GB）。基础 3 个 Qwen 文件来自 `Comfy-Org/Qwen-Image-2.1`（约 17.3 GB），其余是 LoRA / YOLO / Kandinsky ImageSR。
+- `local`（当前默认）：模型下载到 Colab 本地盘 `/content/models`，**不占 Drive 配额**。每次新会话 `bootstrap.sh` 按 `configs/models_manifest.json` 里的 HuggingFace 直链 + sha256 自动下载（13 个文件合计约 18.9 GB）。基础 3 个 Qwen 文件来自 `Comfy-Org/Qwen-Image-2.1`（约 17.3 GB），其余是 LoRA / YOLO；Kandinsky ImageSR 已从清单移除。
 - `drive`：模型放 `MyDrive/AI_ComfyUI_Master/Models/`，所有账号共享一份；Drive 只有 15GB 时放不下（需升级）。
+- 上传上限：`configs/colab.env` 的 `MAX_UPLOAD_SIZE_MB`（默认 `102400`，即 100GB），`launch.sh` 会传 `--max-upload-size`。
 
 Drive 模式对应路径：
 
@@ -101,7 +102,7 @@ text_encoders/qwen3vl_8b_int8_convrot.safetensors
 ultralytics/bbox/face_yolov8n.pt
 ```
 
-`configs/models_manifest.json` 已填好 14 个模型的 HuggingFace 直链、文件大小和 sha256，`bash scripts/sync_models.sh` 会按清单下载并校验。
+`configs/models_manifest.json` 已填好 13 个模型的 HuggingFace 直链、文件大小和 sha256，`bash scripts/sync_models.sh` 会按清单下载并校验。
 
 ### 3. 检查版本锁
 

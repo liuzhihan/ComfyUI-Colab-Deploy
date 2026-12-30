@@ -16,14 +16,6 @@
       "size": 675509688
     },
     {
-      "name": "Kandinsky-ImageSR-2.0-INT8-ConvRot.safetensors",
-      "target": "diffusion_models/Kandinsky-ImageSR-2.0-INT8-ConvRot.safetensors",
-      "url": "https://huggingface.co/kandinskylab/Kandinsky-ImageSR-2.0-INT8-ConvRot/resolve/main/Kandinsky-ImageSR-2.0-INT8-ConvRot.safetensors",
-      "sha256": "0235bdb16fa3c6c1169975b247f70f52127ceecae76b58399955a2172ddaf084",
-      "size": 4002479920,
-      "note": "Kandinsky ImageSR 2.0 超分模型（INT8 ConvRot），放 Models/diffusion_models/"
-    },
-    {
       "name": "qwen3vl_8b_int8_convrot.safetensors",
       "target": "text_encoders/qwen3vl_8b_int8_convrot.safetensors",
       "url": "https://huggingface.co/Comfy-Org/Qwen-Image-2.1/resolve/main/text_encoders/qwen3vl_8b_int8_convrot.safetensors",

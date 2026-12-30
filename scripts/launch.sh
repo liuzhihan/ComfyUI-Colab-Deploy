@@ -140,6 +140,7 @@ COMFY_ARGS=(
   --temp-directory "$TEMP_DIR"
   --user-directory "$USER_DIR"
   --preview-method "$PREVIEW_METHOD"
+  --max-upload-size "$MAX_UPLOAD_SIZE_MB"
   --disable-auto-launch
 )
 # COMFY_EXTRA_ARGS 按空格拆分（不支持带空格的参数值）
