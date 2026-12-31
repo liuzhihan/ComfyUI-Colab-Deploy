@@ -71,7 +71,11 @@ for m in models:
         continue
     os.makedirs(os.path.dirname(target), exist_ok=True)
     tmp = target + ".part"
-    cmd = ["curl", "-fL", "--retry", "3", "--retry-delay", "2", "-C", "-", "-o", tmp, rewrite(url)]
+    cmd = [
+        "curl", "-fL", "--http1.1", "--retry", "5",
+        "--retry-all-errors", "--retry-delay", "3",
+        "-C", "-", "-o", tmp, rewrite(url),
+    ]
     print("   downloading:", rewrite(url))
     r = subprocess.run(cmd)
     if r.returncode != 0:
