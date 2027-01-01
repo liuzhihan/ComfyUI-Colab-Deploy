@@ -2,6 +2,8 @@
 
 在 Google Colab（Python 3 / T4 GPU / 运行时 2026.10）上，用**多个 Google 账号轮换**快速拉起同一套 ComfyUI 环境。
 
+多账号日常操作、维护和故障处理见独立手册：[ACCOUNT_RUNBOOK.md](ACCOUNT_RUNBOOK.md)。
+
 ```
 GitHub（ComfyUI 源码 + 14 个 custom_nodes + 脚本 + 配置）
         │  git clone / fetch（每个新会话只拉小文件，几十秒）
