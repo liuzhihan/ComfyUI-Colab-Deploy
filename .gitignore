@@ -12,6 +12,8 @@ configs/colab.local.env
 # 本地试验目录
 /scratch/
 /tmp/
+/site/
+/.taste-skill/
 
 # 模型与二进制永不提交
 *.safetensors

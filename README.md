@@ -4,6 +4,8 @@
 
 多账号日常操作、维护和故障处理见独立手册：[ACCOUNT_RUNBOOK.md](ACCOUNT_RUNBOOK.md)。
 
+在线阅读：[ComfyUI Colab 多账号操作手册](https://liuzhihan.github.io/ComfyUI-Colab-Deploy/)
+
 ```
 GitHub（ComfyUI 源码 + 14 个 custom_nodes + 脚本 + 配置）
         │  git clone / fetch（每个新会话只拉小文件，几十秒）

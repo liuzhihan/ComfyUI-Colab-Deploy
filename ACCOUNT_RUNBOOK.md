@@ -4,6 +4,8 @@
 > 部署仓库：<https://github.com/liuzhihan/ComfyUI-Colab-Deploy>  
 > 当前远端版本：`580283e`
 
+在线版本：<https://liuzhihan.github.io/ComfyUI-Colab-Deploy/>
+
 ## 0. 先记住这套系统怎么分工
 
 - **GitHub**：保存 ComfyUI 代码、14 个自定义节点、部署脚本、依赖清单、模型清单和版本锁。
