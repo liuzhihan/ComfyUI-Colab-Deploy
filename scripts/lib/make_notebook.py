@@ -115,6 +115,8 @@ else:
 
 切项目时：当前项目的模型挪进模型仓库（切回来直接搬回，不重下），目标项目缺的模型现场下载。ComfyUI 正在跑工作流时会拒绝切换，先停掉再切。
 
+下一格会列出项目并**等你输入编号**（1 = Qwen，2 = Kandinsky；直接回车 = 默认项目），然后按你的选择加载对应模型。
+
 以后加新项目也是同一套规则：节点和依赖往 `configs/version.json` 里叠加，模型往 `configs/models_manifest.json` 里登记，再复制 `configs/projects/_TEMPLATE.json` 写一份项目清单，最后 `--validate` 校验。详见 `configs/projects/README.md`。
 
 界面右上角也有一个「项目」面板（本仓库自带的 `comfyui-project-loader` 节点），效果一样。
@@ -122,17 +124,46 @@ else:
     code("""
 %cd /content/ComfyUI-Colab-Deploy
 
-# 先看一眼有哪些项目
-!bash {REPO_DIR}/scripts/projects.sh --list
+import glob, json, os, subprocess
 
-# 改成你要的项目 id（默认就是 Qwen-2.1-图像编辑）
-PROJECT = "qwen21-image-edit"
+repo = "/content/ComfyUI-Colab-Deploy"
+projects = []
+for path in glob.glob(repo + "/configs/projects/*.json"):
+    if os.path.basename(path).startswith("_"):
+        continue
+    try:
+        cfg = json.load(open(path, encoding="utf-8"))
+    except Exception:
+        continue
+    if cfg.get("id"):
+        projects.append(cfg)
 
-# 切过去：缺的模型会自动下载
-!bash {REPO_DIR}/scripts/projects.sh --use {PROJECT}
+# 默认项目排第一
+projects.sort(key=lambda c: (not c.get("default", False), c.get("name", "")))
+default_id = next((c["id"] for c in projects if c.get("default")), projects[0]["id"] if projects else "")
 
-# 看当前状态
-!bash {REPO_DIR}/scripts/projects.sh --status
+print("可选项目：")
+for i, p in enumerate(projects, 1):
+    tag = "（默认）" if p.get("default") else ""
+    print("  %d. %s%s    id=%s    模型 %d 个" % (i, p.get("name", p["id"]), tag, p["id"], len(p.get("models", []))))
+
+choice = default_id
+if projects:
+    try:
+        raw = input("请输入项目编号 [1-%d，直接回车 = 默认 %s]: " % (len(projects), default_id)).strip()
+    except EOFError:
+        raw = ""
+    if raw.isdigit() and 1 <= int(raw) <= len(projects):
+        choice = projects[int(raw) - 1]["id"]
+    elif raw:
+        if raw in [p["id"] for p in projects]:
+            choice = raw
+        else:
+            print("输入无效，使用默认项目：", default_id)
+
+print("已选择项目：", choice)
+subprocess.run(["bash", repo + "/scripts/projects.sh", "--use", choice], check=False)
+subprocess.run(["bash", repo + "/scripts/projects.sh", "--status"], check=False)
 """),
     md("""
 ## 6. 启动 ComfyUI + 公网链接

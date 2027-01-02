@@ -89,8 +89,17 @@ else:
 
 ```python
 %cd /content/ComfyUI-Colab-Deploy
-!bash scripts/projects.sh --list
-PROJECT = "qwen21-image-edit"     # 换成 kandinsky-sr 就切到超分项目
+# 直接运行笔记本第 5 节：会列出项目并等你输入编号
+#   1 = Qwen-2.1-图像编辑（默认）
+#   2 = Kandinsky 图片视频超分放大
+# 输入 1 或 2 回车；直接回车 = 默认项目
+```
+
+也可以在命令行自己切：
+
+```python
+%cd /content/ComfyUI-Colab-Deploy
+PROJECT = "kandinsky-sr"          # 或 "qwen21-image-edit"
 !bash scripts/projects.sh --use {PROJECT}
 ```
 
@@ -273,9 +282,7 @@ bootstrap 完成。下一步：bash scripts/launch.sh
 
 ```python
 %cd /content/ComfyUI-Colab-Deploy
-!bash scripts/projects.sh --list
-PROJECT = "qwen21-image-edit"     # 换成 kandinsky-sr 就切到超分项目
-!bash scripts/projects.sh --use {PROJECT}
+# 运行笔记本第 5 节，按提示输入编号（1=Qwen，2=Kandinsky，回车=默认）
 ```
 
 不跑就是默认项目 `qwen21-image-edit`，和以前一样。切项目只换模型，节点和依赖不动。
