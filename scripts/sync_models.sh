@@ -14,12 +14,19 @@ source "$SCRIPT_DIR/lib/common.sh"
 
 MODE="download"
 PROJECT=""
-for arg in "$@"; do
+# 注意：用 while + shift 手动步进；`for arg in "$@"` 的 shift 不影响已经展开的列表，
+# 会把 `--project <id>` 的 <id> 误判成未知参数。
+while [[ $# -gt 0 ]]; do
+  arg="$1"
   case "$arg" in
-    --dry-run) MODE="dry" ;;
-    --verify) MODE="verify" ;;
+    --dry-run) MODE="dry"; shift ;;
+    --verify) MODE="verify"; shift ;;
     --project)
       PROJECT="${2:-}"
+      [[ -n "$PROJECT" ]] || die "--project 后面要跟项目 id"
+      shift 2 ;;
+    --project=*)
+      PROJECT="${arg#--project=}"
       [[ -n "$PROJECT" ]] || die "--project 后面要跟项目 id"
       shift ;;
     -h|--help)
