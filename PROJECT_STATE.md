@@ -1,6 +1,6 @@
 # ComfyUI Colab Deploy 项目状态与升级路线
 
-> 基线版本：`v0.1.0`  
+> 当前版本：`v0.2.0`（已验证） · 基线：`v0.1.0`
 > 记录日期：2027-01-02  
 > 仓库：<https://github.com/liuzhihan/ComfyUI-Colab-Deploy>  
 > 在线操作手册：<https://liuzhihan.github.io/ComfyUI-Colab-Deploy/>
@@ -38,7 +38,7 @@
 - `sage=0 kitchen=0` 是 T4 直通后的正常现象。
 - 首次运行较慢来自模型首次下载/加载/内核编译，后续同会话运行才是采样性能对照基准。
 
-## 2. 当前阶段目标（v0.2.0 开发中，已实现待真机验证 · main @ cf52d90）
+## 2. 当前版本：v0.2.0（已在真实 Colab T4 上验证 · main @ 38f20cb）
 
 目标形态（已确认的设计）：
 
@@ -84,8 +84,15 @@
 | 7 | KandinskySR 部署 + 两个 T4 适配工作流 + 测试素材 | 已完成 |
 | 8 | 全局叠加 `ComfyUI-Prompt-Assistant` v2.0.7（节点 + 依赖 + 自检 + 文档） | 已完成 |
 | 9 | 账号手册与 README 更新 | 已完成 |
-| 10 | **真实 Colab T4 上跑通两个工作流 + 验证项目切换 + Prompt Assistant 面板/节点** | **待做** |
-| 11 | 打 `v0.2.0` 标签 | 待做 |
+| 10 | **真实 Colab T4 上跑通两个工作流 + 验证项目切换 + Prompt Assistant 面板/节点** | **已完成** |
+| 11 | 打 `v0.2.0` 标签 | 已完成 |
+
+真机验证结果（2027-01-02，A 账号，Tesla T4 / Python 3.13.16 / torch 2.11.0+cu130）：
+
+- `verify_colab.py`：`[OK] 全部自检通过`（17 个版本锁、16 个 custom_nodes + 项目选择器、Prompt Assistant 5 节点 + API 2.0.7、Qwen 13 个模型、T4 T8 Sage 直通、前端 1.62.4）。
+- 项目二 Kandinsky 超分：图像工作流、视频工作流均跑通（视频 2 秒片段可通；T4 显存有限，长视频需调小 `window_frames`）。
+- 项目切换：切到 Kandinsky 后 Qwen 模型被删除，`/content/models` 仅 15G；切回 Qwen 后 Kandinsky 模型被删除并重下 Qwen，`/content/models` 仅 19G；`models_store` 为空（`MODEL_STORE_KEEP=0`）。
+- Prompt Assistant 面板/节点全局可用，与项目切换无关。
 
 真机验证清单：
 
@@ -193,5 +200,6 @@ git tag --list
 ## 7. 版本记录规则
 
 - `v0.1.0`：当前第一个完整雏形基线。
+- `v0.2.0`：节点和环境全量叠加（含 Prompt Assistant、KandinskySR、项目选择器），模型按项目动态加载；默认切走旧项目即删旧模型（`MODEL_STORE_KEEP=0`），可选 `MODEL_STORE_KEEP=1` 保留会话内缓存；Notebook 第 5 节交互选择项目；已在真实 Colab T4 上验证两个项目。
 - 以后每完成一组可验证的功能（例如项目目录、动态模型加载、Notebook 交互），更新 `PROJECT_STATE.md`、提交并打新标签；必要时创建 GitHub Release。
 - 网页发布不需要手动触发：推送 `main` 后 `.github/workflows/pages.yml` 自动更新在线手册。
