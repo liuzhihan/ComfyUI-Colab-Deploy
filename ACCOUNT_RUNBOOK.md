@@ -90,10 +90,10 @@ else:
 
 ```python
 %cd /content/ComfyUI-Colab-Deploy
-# 直接运行笔记本第 5 节（select_project.sh）：会列出项目并等你输入编号
+# 直接运行笔记本第 5 节：会列出项目并等你输入编号
 #   1 = Qwen-2.1-图像编辑（默认）
 #   2 = Kandinsky 图片视频超分放大
-# 输入 1 或 2 回车；直接回车 = 默认项目
+# 必须输入 1 或 2 后回车才会继续；空输入会重新提示
 ```
 
 也可以在命令行自己切：
@@ -285,7 +285,7 @@ bootstrap 完成。下一步：bash scripts/launch.sh
 
 ```python
 %cd /content/ComfyUI-Colab-Deploy
-# 运行笔记本第 5 节，按提示输入编号（1=Qwen，2=Kandinsky，回车=默认）
+# 运行笔记本第 5 节，按提示输入编号（1=Qwen，2=Kandinsky；必须输入编号才继续）
 ```
 
 不跑就是默认项目 `qwen21-image-edit`，和以前一样。切项目只换模型，节点和依赖不动。

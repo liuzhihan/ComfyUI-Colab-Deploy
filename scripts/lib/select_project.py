@@ -63,11 +63,12 @@ def main():
             print("无效项目：%s（可用：%s）" % (arg, ", ".join(p["id"] for p in projects)), file=sys.stderr)
             return 1
     else:
-        choice = default_id
+        choice = ""
         try:
             raw = input("请输入项目编号 [1-%d，直接回车 = 默认 %s]: " % (len(projects), default_id)).strip()
         except EOFError:
-            raw = ""
+            print("没有读到输入（stdin 不是交互终端）。请在 Python 单元格里运行，或直接传项目 id。", file=sys.stderr)
+            return 1
         if raw.isdigit() and 1 <= int(raw) <= len(projects):
             choice = projects[int(raw) - 1]["id"]
         elif raw:
@@ -75,6 +76,10 @@ def main():
                 choice = raw
             else:
                 print("输入无效，使用默认项目：", default_id)
+                choice = default_id
+        else:
+            # 空回车 = 默认项目（交互场景下用户明确敲了回车）
+            choice = default_id
 
     print("已选择项目：", choice)
     return subprocess.run(["bash", os.path.join(repo, "scripts", "projects.sh"), "--use", choice]).returncode

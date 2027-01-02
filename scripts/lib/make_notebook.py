@@ -117,7 +117,7 @@ else:
 
 切项目时：默认**切走旧项目就删掉旧模型**，再下载目标项目的模型，`/content/models` 永远只占当前项目一套（112G 盘不叠加）。如果设 `MODEL_STORE_KEEP=1`，则旧模型挪进模型仓库缓存、切回秒切不重下（占两套空间）。ComfyUI 正在跑工作流时会拒绝切换，先停掉再切。
 
-下一格会列出项目并**等你输入编号**（1 = Qwen，2 = Kandinsky；直接回车 = 默认项目），然后**只下载你选的那个项目的模型**——不会提前把默认项目的模型下下来。
+下一格会列出项目并**等你输入编号**（1 = Qwen，2 = Kandinsky；必须输入编号才会继续，回车/空输入会重新提示），然后**只下载你选的那个项目的模型**——不会提前把默认项目的模型下下来。
 
 以后加新项目也是同一套规则：节点和依赖往 `configs/version.json` 里叠加，模型往 `configs/models_manifest.json` 里登记，再复制 `configs/projects/_TEMPLATE.json` 写一份项目清单，最后 `--validate` 校验。详见 `configs/projects/README.md`。
 
@@ -125,7 +125,53 @@ else:
 """),
     code("""
 %cd /content/ComfyUI-Colab-Deploy
-!PYTHONUNBUFFERED=1 bash {REPO_DIR}/scripts/select_project.sh
+
+import glob, json, os, subprocess
+
+repo = "/content/ComfyUI-Colab-Deploy"
+projects = []
+for path in sorted(glob.glob(repo + "/configs/projects/*.json")):
+    if os.path.basename(path).startswith("_"):
+        continue
+    try:
+        cfg = json.load(open(path, encoding="utf-8"))
+    except Exception:
+        continue
+    if cfg.get("id"):
+        projects.append(cfg)
+
+try:
+    manifest = json.load(open(repo + "/configs/models_manifest.json", encoding="utf-8"))
+    by_name = {m.get("name"): m for m in manifest.get("models", [])}
+except Exception:
+    by_name = {}
+
+projects.sort(key=lambda c: (not c.get("default", False), c.get("name", "")))
+default_id = next((c["id"] for c in projects if c.get("default")), projects[0]["id"] if projects else "")
+
+print("可选项目：")
+for i, p in enumerate(projects, 1):
+    names = p.get("models", [])
+    total = sum(int(by_name.get(n, {}).get("size") or 0) for n in names)
+    tag = "（默认）" if p.get("default") else ""
+    print("  %d. %s%s" % (i, p.get("name", p["id"]), tag))
+    print("       id=%s · 模型 %d 个 · 约 %.1f GiB" % (p["id"], len(names), total / (1024 ** 3)))
+    if p.get("description"):
+        print("       %s" % p["description"])
+
+choice = ""
+while not choice:
+    raw = input("请输入项目编号 [1-%d]（必须输入编号，回车不选）: " % len(projects)).strip()
+    if raw.isdigit() and 1 <= int(raw) <= len(projects):
+        choice = projects[int(raw) - 1]["id"]
+    elif raw in [p["id"] for p in projects]:
+        choice = raw
+    else:
+        print("请输入 1-%d 之间的编号（或项目 id）。" % len(projects))
+
+print("已选择项目：", choice)
+subprocess.run(["bash", repo + "/scripts/projects.sh", "--use", choice], check=False)
+subprocess.run(["bash", repo + "/scripts/projects.sh", "--status"], check=False)
 """),
     md("""
 ## 6. 启动 ComfyUI + 公网链接
