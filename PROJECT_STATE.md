@@ -38,7 +38,7 @@
 - `sage=0 kitchen=0` 是 T4 直通后的正常现象。
 - 首次运行较慢来自模型首次下载/加载/内核编译，后续同会话运行才是采样性能对照基准。
 
-## 2. 当前阶段目标（v0.2.0 开发中，已实现待真机验证）
+## 2. 当前阶段目标（v0.2.0 开发中，已实现待真机验证 · main @ 6bc5ef1）
 
 目标形态（已确认的设计）：
 
@@ -105,14 +105,25 @@
 | `ACCOUNT_RUNBOOK.md` | A 主账号与 B–F 普通账号完整操作手册 |
 | `README.md` | 项目说明、部署、恢复、故障排查 |
 | `ComfyUI-Colab.ipynb` | Colab 操作入口 |
-| `configs/version.json` | ComfyUI + 14 个 custom nodes 仓库地址 |
-| `configs/version.lock.json` | 15 个仓库固定 commit |
-| `configs/models_manifest.json` | 当前 13 个模型清单与校验 |
+| `configs/version.json` | ComfyUI + 15 个 custom nodes 仓库地址 |
+| `configs/version.lock.json` | 16 个仓库固定 commit |
+| `configs/models_manifest.json` | 21 个模型登记表（Qwen 13 + Kandinsky 8） |
+| `configs/projects/*.json` | 项目清单（两个项目 + `_TEMPLATE.json` 新项目模板） |
+| `configs/projects/README.md` | 新增项目的固定流程与规则 |
+| `configs/baseline/v0.1.0/` | v0.1.0 基线冻结（节点锁 + 模型清单） |
+| `nodes/comfyui-project-loader/` | ComfyUI 界面里的项目选择面板（本仓库自带节点） |
+| `workflows/kandinsky/` | Kandinsky 两个 T4 适配工作流（+ upstream 原版对照） |
+| `assets/kandinsky/` | Kandinsky 测试图 / 测试视频 |
 | `configs/colab.env` | 运行时、隧道、模型模式、上传上限等 |
 | `requirements/requirements-colab.txt` | Colab 额外依赖，含 `onnxruntime<2` |
-| `scripts/bootstrap.sh` | 恢复 + 安装依赖 + 同步模型 |
-| `scripts/restore.sh` | GitHub/快照恢复，清理废弃节点，应用 T4 补丁 |
+| `scripts/bootstrap.sh` | 恢复 + 安装依赖 + 只同步当前项目的模型 |
+| `scripts/restore.sh` | GitHub/快照恢复，清理废弃节点，应用 T4 补丁，装项目选择器 |
 | `scripts/launch.sh` | 启动 ComfyUI 与 LocalTunnel/Cloudflare |
+| `scripts/projects.sh` | 项目选择：`--list/--status/--plan/--use/--prune/--validate` |
+| `scripts/sync_models.sh` | 模型下载/校验，可加 `--project <id>` |
+| `scripts/freeze_baseline.sh` | 冻结当前环境（pip freeze + 节点锁 + 模型清单） |
+| `scripts/lib/projects.py` / `scripts/lib/modelsync.py` | 项目装配 + 模型下载核心 |
+| `scripts/lib/make_kandinsky_workflows.py` | 从上游生成 T4 适配工作流 |
 | `scripts/verify_colab.py` | 完整自检 |
 | `scripts/snapshot.sh` / `scripts/backup.sh` | Drive 快照与备份 |
 | `scripts/lib/patch_t8_t4.py` | T4 SageAttention 安全直通补丁 |
