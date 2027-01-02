@@ -7,7 +7,8 @@
 #   bash scripts/sync_models.sh --dry-run        # 只打印计划
 #   bash scripts/sync_models.sh --verify         # 只校验已有文件
 #
-# 已经被切到模型仓库里的文件，--project 会直接搬回来，不重新下载。
+# 默认（MODEL_STORE_KEEP=0）模型仓库不保留旧项目缓存；设 MODEL_STORE_KEEP=1 时，
+# 切到模型仓库里的文件 --project 会直接搬回来，不重新下载。
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/lib/common.sh"
@@ -53,10 +54,13 @@ if [[ -n "$PROJECT" ]]; then
   log "只同步项目 $PROJECT 的模型"
 fi
 
-"$PY_BIN" "$SCRIPT_DIR/lib/modelsync.py" \
-  --manifest "$MANIFEST" \
-  --root "$MODELS_DIR" \
-  --mode "$MODE" \
-  --hf-endpoint "$HF_ENDPOINT" \
-  --store "$MODEL_STORE_DIR" \
-  --project "$PROJECT"
+SYNC_ARGS=(
+  --manifest "$MANIFEST"
+  --root "$MODELS_DIR"
+  --mode "$MODE"
+  --hf-endpoint "$HF_ENDPOINT"
+)
+if [[ "${MODEL_STORE_KEEP:-0}" == "1" ]]; then
+  SYNC_ARGS+=(--store "$MODEL_STORE_DIR" --project "$PROJECT")
+fi
+"$PY_BIN" "$SCRIPT_DIR/lib/modelsync.py" "${SYNC_ARGS[@]}"

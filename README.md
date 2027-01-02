@@ -11,6 +11,8 @@
 **项目选择**：节点和 pip 依赖**全量加载**，**模型按项目动态切换**。目前有两个项目：
 `Qwen-2.1-图像编辑`（默认，就是原来那套，一模一样）和 `Kandinsky 图片视频超分放大`。
 切项目用 `bash scripts/projects.sh --use <项目id>`，或在 ComfyUI 界面右上角的「项目」面板里点。
+默认**切走旧项目就删掉旧模型**，只保留当前项目一套（`/content/models` 永远只占一套模型的空间）；
+想会话内缓存旧项目、切回秒切，可设 `MODEL_STORE_KEEP=1`。
 
 ```
 GitHub（ComfyUI 源码 + 16 个 custom_nodes + 脚本 + 配置 + 项目清单）
@@ -74,7 +76,7 @@ Drive 侧（首次 `bootstrap.sh` 自动创建）：
 ```
 MyDrive/AI_ComfyUI_Master
 ├── Models/{checkpoints,loras,controlnet,embeddings,diffusion_models,vae,text_encoders,clip_vision,upscale_models,latent_upscale_models,ultralytics/bbox}
-├── Models_store/<项目id>/         # 切走的项目缓存在这里（切回来直接搬回，不重下）
+├── Models_store/<项目id>/         # 仅 MODEL_STORE_KEEP=1 时使用：切走项目的模型缓存（默认切走直接删）
 ├── wheelhouse/py313_torch211/
 ├── Runtime/{state/py313_torch211, snapshots/py313_torch211, sessions, mirrors, bin}
 │   └── state/py313_torch211/project/project.json   # 当前选中的项目
@@ -251,7 +253,7 @@ bash scripts/projects.sh --list              # 有哪些项目
 bash scripts/projects.sh --status            # 当前是哪个
 bash scripts/projects.sh --plan kandinsky-sr # 某个项目缺哪些模型
 bash scripts/projects.sh --use kandinsky-sr  # 切过去（缺的现场下载）
-bash scripts/projects.sh --prune             # 清理模型仓库缓存（默认上限 40GB）
+bash scripts/projects.sh --prune             # 默认清掉残留缓存；MODEL_STORE_KEEP=1 时按上限（40GB）清理
 ```
 
 ComfyUI 已经启动时，`--use` 会让服务进程自己换：卸掉显存里的旧模型、搬模型文件、清模型列表缓存，
@@ -262,8 +264,11 @@ ComfyUI 已经启动时，`--use` 会让服务进程自己换：卸掉显存里�
 Colab 笔记本第 5 节也是交互的：运行后列出项目并**等你输入编号**（1 = Qwen-2.1-图像编辑，2 = Kandinsky；
 直接回车 = 默认项目），再按你的选择调用 `projects.sh --use`，加载对应那批模型。
 
-模型是怎么隔离的：`Models/` 里只放当前项目的文件，切走的挪到 `Models_store/<项目id>/`，
-切回来直接搬回（不重下）。搬动是同一文件系统里的 rename，不复制。Drive 模式同理（`Models_store/` 和 `Models/` 同级）。
+模型是怎么隔离的：`Models/` 里只放当前项目的文件。默认（`MODEL_STORE_KEEP=0`）切走项目时**直接删除**旧项目的模型文件，
+再下载目标项目的模型，所以任何时刻只占一套模型的空间（`/content/models` 约 13~19 GiB，不会随项目数量叠加，112G 盘够用）。
+如果设了 `MODEL_STORE_KEEP=1`，则旧行为：切走的挪到 `Models_store/<项目id>/`（同盘 rename，不复制），
+切回来直接搬回不重下，但会同时占用当前项目 + 旧项目缓存（总量受 `MODEL_STORE_CAP_GB=40` 限制，超了按最久未用清理）。
+Drive 模式同理。
 
 | 项目 | 模型 | 说明 |
 |---|---|---|

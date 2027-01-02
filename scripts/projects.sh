@@ -5,8 +5,8 @@
 #   bash scripts/projects.sh --list                 # 列出所有项目
 #   bash scripts/projects.sh --status               # 当前项目 + 各项目概况
 #   bash scripts/projects.sh --plan <id>            # 看某个项目缺哪些模型
-#   bash scripts/projects.sh --use <id>             # 切换到某个项目（会补下载缺失模型）
-#   bash scripts/projects.sh --prune                # 清理模型仓库缓存（超上限时按最久未用删）
+#   bash scripts/projects.sh --use <id>             # 切换项目：默认删旧模型、下新模型（MODEL_STORE_KEEP=1 时保留缓存）
+#   bash scripts/projects.sh --prune                # 默认清掉残留缓存；MODEL_STORE_KEEP=1 时按上限清理
 #   bash scripts/projects.sh --validate             # 检查项目清单是否自洽（新增项目后必跑）
 #
 # 常用参数：

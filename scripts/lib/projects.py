@@ -6,10 +6,13 @@
   - configs/models_manifest.json 模型登记表：url / sha256 / size 的唯一真源
   - Runtime/state/<runtime>/project/project.json  当前选中的项目
 
-模型可见性靠"搬文件"实现（不用软链，Google Drive 的 FUSE 不支持）：
+模型可见性靠"切走即删 + 按需下载"实现（不用软链，Google Drive 的 FUSE 不支持）：
   - ComfyUI 看的是 $MODELS_DIR（--models-directory）
   - 当前项目的模型放在 $MODELS_DIR/<target>，路径与 v0.1.0 完全一致
-  - 切走的模型挪到 $MODELS_STORE/<project>/<target>，切回来直接搬回，不用重下
+  - 默认（MODEL_STORE_KEEP=0）：切走旧项目时直接删除它的模型，再下载目标项目的模型，
+    /content/models 永远只占当前项目一套，不随项目数量叠加
+  - 可选（MODEL_STORE_KEEP=1）：切走的模型挪到 $MODELS_STORE/<project>/<target>，
+    切回来直接搬回不用重下，但会占两套空间（受 MODEL_STORE_CAP_GB 限制）
 
 本模块被 scripts/projects.sh、scripts/sync_models.sh、scripts/verify_colab.py
 以及 ComfyUI 内置的项目选择器节点共用。
@@ -41,6 +44,15 @@ def store_dir():
     if env:
         return env
     return models_dir().rstrip("/") + "_store"
+
+
+def keep_store():
+    """是否在模型仓库里保留切走项目的模型（默认 0 = 切走就删，只保留当前项目一套）。
+
+    设为 1 时恢复旧行为：切走的模型挪进 Models_store/<项目id>/，切回来秒切不重下，
+    但会同时占用当前项目 + 旧项目缓存的空间。
+    """
+    return (os.environ.get("MODEL_STORE_KEEP", "0") or "0").strip().lower() in ("1", "true", "yes", "on")
 
 
 def project_state_dir():
@@ -172,7 +184,7 @@ def plan(project_id, include_optional=False):
     for entry in project_entries(project, include_optional):
         target = entry["target"]
         in_view = os.path.isfile(os.path.join(root, target))
-        in_store = os.path.isfile(os.path.join(store, project_id, target))
+        in_store = keep_store() and os.path.isfile(os.path.join(store, project_id, target))
         if in_view:
             where = "active"
         elif in_store:
@@ -332,15 +344,24 @@ def stage_workflows(project, log=print):
 
 
 def move_out(project, log=print):
-    """把当前项目在 Models/ 里的模型挪进模型仓库。"""
+    """切走时处理当前项目的模型：默认直接删除（只保留当前项目一套）；
+    MODEL_STORE_KEEP=1 时挪进模型仓库，切回来不用重下。"""
     root = models_dir()
     store = store_dir()
+    keep = keep_store()
     moved = 0
     for entry in project_entries(project, include_optional=True):
         target = entry["target"]
         src = os.path.join(root, target)
         dst = os.path.join(store, project["id"], target)
         if not os.path.isfile(src):
+            continue
+        if not keep:
+            try:
+                os.remove(src)
+                moved += 1
+            except OSError as e:
+                log("   删除旧模型失败 %s：%s" % (target, e))
             continue
         if os.path.isfile(dst):
             try:
@@ -354,12 +375,15 @@ def move_out(project, log=print):
             modelsync.move_file(src, dst)
         moved += 1
     if moved:
-        log("   已把 %d 个模型挪到仓库：%s" % (moved, os.path.join(store, project["id"])))
+        if keep:
+            log("   已把 %d 个模型挪到仓库：%s" % (moved, os.path.join(store, project["id"])))
+        else:
+            log("   已删除 %d 个旧项目模型（只保留当前项目，节省磁盘）" % moved)
     return moved
 
 
 def move_in(project, log=print):
-    """把模型仓库里属于该项目的模型搬回 Models/。"""
+    """把模型仓库里属于该项目的模型搬回 Models/（仅 MODEL_STORE_KEEP=1 时仓库里才会有缓存）。"""
     root = models_dir()
     store = store_dir()
     moved = 0
@@ -382,6 +406,7 @@ def download_missing(project, include_optional=False, hf_endpoint="", log=print)
     """下载该项目还缺的模型。返回 (成功数, 失败数)。"""
     root = models_dir()
     store = store_dir()
+    keep = keep_store()
     entries = project_entries(project, include_optional)
     todo = []
     for entry in entries:
@@ -396,9 +421,12 @@ def download_missing(project, include_optional=False, hf_endpoint="", log=print)
     with open(tmp_manifest, "w", encoding="utf-8") as f:
         json.dump({"models": todo}, f, ensure_ascii=False, indent=2)
     log("   需要下载 %d 个模型（%.1f GB）..." % (len(todo), sum(e.get("size", 0) for e in todo) / 2**30))
-    ok = modelsync.sync_manifest(
-        tmp_manifest, root, mode="download", hf_endpoint=hf_endpoint, store=store, project=project["id"]
-    )
+    if keep:
+        ok = modelsync.sync_manifest(
+            tmp_manifest, root, mode="download", hf_endpoint=hf_endpoint, store=store, project=project["id"]
+        )
+    else:
+        ok = modelsync.sync_manifest(tmp_manifest, root, mode="download", hf_endpoint=hf_endpoint)
     return (len(todo), 0) if ok else (0, len(todo))
 
 
@@ -429,9 +457,11 @@ def activate(project_id, include_optional=False, download=True, hf_endpoint="", 
         log("切换项目：%s -> %s" % (current, project_id))
         if current in projects:
             move_out(projects[current], log=log)
-        move_in(project, log=log)
+        if keep_store():
+            move_in(project, log=log)
     else:
-        move_in(project, log=log)
+        if keep_store():
+            move_in(project, log=log)
 
     failed = 0
     if download:
@@ -450,11 +480,21 @@ def activate(project_id, include_optional=False, download=True, hf_endpoint="", 
         "history": history[-20:],
     }
     write_state(state)
-    return {"ok": failed == 0, "failed": failed, "project": project_id}
+    return {"ok": failed == 0, "failed": failed, "project": project_id, "keep_store": keep_store()}
 
 
 def prune(cap_gb=40.0, log=print):
     """模型仓库超过上限时，按最久未用删掉整个项目的缓存。"""
+    if not keep_store():
+        # 默认模式不保留旧项目缓存：顺手清掉以前残留的 Models_store，避免白占磁盘。
+        store = store_dir()
+        if os.path.isdir(store):
+            for pid in sorted(os.listdir(store)):
+                path = os.path.join(store, pid)
+                if os.path.isdir(path):
+                    shutil.rmtree(path, ignore_errors=True)
+                    log("   已清理旧项目缓存：%s" % pid)
+        return []
     store = store_dir()
     if not os.path.isdir(store):
         return []

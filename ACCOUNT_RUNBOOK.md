@@ -105,7 +105,7 @@ PROJECT = "kandinsky-sr"          # 或 "qwen21-image-edit"
 ```
 
 不跑这一格也可以：不选就是默认项目 `qwen21-image-edit`，和以前一模一样。
-切项目只换模型（缺的现场下载，切走的挪进模型仓库），节点和依赖不动。
+切项目只换模型：默认切走旧项目就删掉旧模型，再下载目标项目的模型（只保留当前项目一套）；节点和依赖不动。
 
 #### 第 5 格：启动 ComfyUI 和 LocalTunnel
 
@@ -409,7 +409,7 @@ bootstrap 完成。下一步：bash scripts/launch.sh
 !bash scripts/projects.sh --status               # 当前是哪个
 !bash scripts/projects.sh --plan kandinsky-sr    # 某个项目缺哪些模型
 !bash scripts/projects.sh --use kandinsky-sr     # 切过去（缺的现场下载）
-!bash scripts/projects.sh --use qwen21-image-edit  # 切回默认项目（模型从仓库搬回，不重下）
+!bash scripts/projects.sh --use qwen21-image-edit  # 切回默认项目（默认会删掉当前项目模型并重新下载 Qwen 的 13 个）
 ```
 
 ComfyUI 已经在跑的时候，`--use` 会让服务进程自己换（卸载显存里的旧模型 + 搬文件 + 清模型列表缓存），不用重启；

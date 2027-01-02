@@ -45,16 +45,18 @@
 1. 节点和 pip 依赖**全量加载**，一次装好所有项目要的东西，只叠加不卸载。
 2. `configs/projects/<project_id>.json` 是项目目录：每个项目声明自己的模型、节点、工作流、测试素材。
 3. 项目列表在 **Colab 单元输出**和 **ComfyUI 界面面板**两处都能看到（两个都做）。
-4. 用户选择项目后，只把**该项目**的模型放进 ComfyUI 看得见的目录；别的项目挪到模型仓库。
+4. 用户选择项目后，只把**该项目**的模型放进 ComfyUI 看得见的目录；切走旧项目时删掉它的模型（默认），只保留当前项目一套。
 5. 切换时处理旧模型释放、缺失模型下载/校验、模型目录可见性和工作流/素材就位。
 6. 兼顾 Colab T4 15 GB 显存、Colab 本地盘容量和 A 账号 Drive 15 GB 配额。
 
 已定下来的设计决策：
 
-- **模型隔离用"搬文件"，不用软链**：Google Drive 的 FUSE 不支持 `ln -s`。
-  当前项目的模型放在 `Models/<target>`（路径和 v0.1.0 一模一样）；切走的挪到 `Models_store/<project_id>/<target>`，
-  切回来直接搬回（同一文件系统内是 rename，不复制、不重下）。
-- **模型仓库上限 40GB**（`MODEL_STORE_CAP_GB`），超了按最久未用删整个项目缓存。
+- **模型隔离默认"切走即删"**：当前项目的模型放在 `Models/<target>`（路径和 v0.1.0 一模一样）；
+  切走旧项目时直接 `os.remove()` 删除它的模型文件，再下载目标项目的模型。
+  `/content/models` 永远只占当前项目一套（约 13~19 GiB），项目再多也不会叠加，112G Colab 本地盘够用。
+- **可选缓存模式**：`MODEL_STORE_KEEP=1` 时恢复旧行为——切走的模型挪到 `Models_store/<project_id>/<target>`（同盘 rename），
+  切回来直接搬回不重下；但会占两套空间，总量受 `MODEL_STORE_CAP_GB=40` 限制，超了按最久未用删整个项目缓存。
+  默认 `MODEL_STORE_KEEP=0`。
 - **正在跑工作流时拒绝切换**（`/queue` 有任务就返回 409 / 退出码 1），加 `--force` 可强切。
 - **KandinskySR 节点进 `version.json` + `version.lock.json`**（commit `a5ab6935`），
   和其它节点同源同管；它**零 pip 依赖**（`pyproject.toml` 里 `dependencies = []`），环境叠加成本为零。
@@ -91,7 +93,7 @@
 2. `projects.sh --use kandinsky-sr` → 切走 Qwen 模型、下 6 个 Kandinsky 模型（约 14.27 GiB）、界面模型下拉框只剩 Kandinsky 的。
 3. 图像工作流 `workflows/kandinsky/kandinsky_image_sr_t4.json` 跑通，输出 2560x1696。
 4. 视频工作流 `workflows/kandinsky/kandinsky_video_sr_t4.json` 跑通，输出 960x540 带音轨。
-5. `projects.sh --use qwen21-image-edit` → 模型从仓库搬回，不用重新下载。
+5. `projects.sh --use qwen21-image-edit` → 默认删掉 Kandinsky 的 6 个模型，重新下载 Qwen 的 13 个（约 18.93 GiB）；若设了 `MODEL_STORE_KEEP=1` 则从仓库搬回、不重下。
 
 ## 3.1 以后新增项目：固定规则
 
@@ -101,7 +103,8 @@
 2. **模型登记**：新模型写进 `configs/models_manifest.json`（`name`/`target`/`url`/`sha256`/`size`），`target` 放自己的子目录。
 3. **项目清单**：复制 `configs/projects/_TEMPLATE.json` → `configs/projects/<id>.json`，填 `name`/`models`/`nodes`/`workflows`/`inputs`。
 4. **校验**：`bash scripts/projects.sh --validate`（查模型在不在 manifest、target 撞不撞车、节点在不在 version.json、文件在不在、default 是否唯一）。
-5. **切换**：`bash scripts/projects.sh --use <id>`，缺的自动下载，切走的挪进 `Models_store/<id>/`。
+5. **切换**：`bash scripts/projects.sh --use <id>`，切走旧项目的模型会被删除（默认），再自动下载目标项目的模型；
+   设 `MODEL_STORE_KEEP=1` 时旧模型改为挪进 `Models_store/<id>/` 保留。
 
 说明文档：`configs/projects/README.md`。
 

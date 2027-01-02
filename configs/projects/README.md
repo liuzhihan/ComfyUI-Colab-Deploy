@@ -11,7 +11,9 @@
    + 本仓库自带的 `comfyui-project-loader`（项目选择器）。
 2. **模型按项目动态走**：每个项目在 `models` 里列出自己用到的模型（名字必须在
    `configs/models_manifest.json` 里登记过）。切到该项目时，只把这批模型放进 `Models/`，
-   其它项目的模型挪到 `Models_store/<项目id>/`，切回来再搬回，不重新下载。
+   切走旧项目时**默认直接删除旧项目的模型**（`MODEL_STORE_KEEP=0`），再下载目标项目的模型，
+   所以 `/content/models` 永远只占当前项目一套。若设 `MODEL_STORE_KEEP=1`，旧模型改为挪到
+   `Models_store/<项目id>/` 缓存（切回秒切不重下，但会占两套空间，总量受 `MODEL_STORE_CAP_GB=40` 限制）。
 3. **一个项目一个模型命名空间**：不同项目的模型 `target` 路径不能撞车。建议放子目录，例如
    `diffusion_models/kandinsky-sr/xxx.safetensors`。
 
