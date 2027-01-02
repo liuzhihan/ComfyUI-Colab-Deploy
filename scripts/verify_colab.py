@@ -78,6 +78,12 @@ def get_json(url, timeout=5):
 def main():
     problems = []
     env = load_colab_env(os.path.join(REPO_ROOT, "configs", "colab.env"))
+    active = ""
+    # ComfyUI 的源码在 /content/ComfyUI，不在 venv 的 site-packages 里；
+    # 不加进 sys.path，下面 `from comfy.ldm.modules import attention` 必然报 No module named 'comfy'。
+    comfy_home = "/content/ComfyUI"
+    if os.path.isdir(comfy_home) and comfy_home not in sys.path:
+        sys.path.insert(0, comfy_home)
 
     section("Python / OS")
     print("python", sys.version.split()[0], "|", platform.platform())
@@ -317,11 +323,20 @@ def main():
         status, data = get_json(base + "/api/object_info/KandinskyImageSRLoader")
         has_image = "KandinskyImageSRLoader" in data
         has_video = "KandinskyVideoSRLoader" in data
-        print("KandinskySR:", "LOADED" if has_image and has_video else "PARTIAL/MISSING")
-        if not has_image:
-            fail(problems, "KandinskyImageSRLoader 没有加载（ComfyUI-KandinskySR 未装好）")
-        if not has_video:
-            fail(problems, "KandinskyVideoSRLoader 没有加载（ComfyUI-KandinskySR 未装好）")
+        # Kandinsky 的 V3 节点在 define_schema() 里按 /content/models 的文件列表生成下拉选项；
+        # 默认策略（MODEL_STORE_KEEP=0）下切到 Qwen 时会删掉 Kandinsky 模型，
+        # VideoSRLoader 的 schema 在空列表时会抛错，导致该扩展的节点不注册——这是预期行为，
+        # 所以只有当前项目是 kandinsky-sr 时才把节点缺失当成失败。
+        if has_image and has_video:
+            print("KandinskySR: LOADED")
+        elif active == "kandinsky-sr":
+            print("KandinskySR: PARTIAL/MISSING")
+            if not has_image:
+                fail(problems, "KandinskyImageSRLoader 没有加载（当前项目是 kandinsky-sr，检查 ComfyUI-KandinskySR 与模型文件）")
+            if not has_video:
+                fail(problems, "KandinskyVideoSRLoader 没有加载（当前项目是 kandinsky-sr，检查 ComfyUI-KandinskySR 与模型文件）")
+        else:
+            print("KandinskySR: 未加载（当前项目 %s 未使用 Kandinsky 模型，节点可能随模型一起未注册；切到 kandinsky-sr 后会加载）" % (active or "?"))
     except Exception as e:
         fail(problems, "检查 KandinskySR 节点失败：%s" % e)
     try:
