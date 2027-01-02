@@ -23,17 +23,23 @@ INCLUDE_OPTIONAL=0
 NO_DOWNLOAD=0
 FORCE=0
 
-for arg in "$@"; do
+# 注意：这里必须用 while + shift 手动步进，不能用 `for arg in "$@"`。
+# `for` 在循环开始时就把 "$@" 快照成固定列表，循环体里的 shift 不影响它，
+# 会导致 `--use <id>` 的下一轮把 <id> 当成未知参数（实际踩过）。
+while [[ $# -gt 0 ]]; do
+  arg="$1"
   case "$arg" in
-    --list) CMD="list" ;;
-    --status) CMD="status" ;;
-    --prune) CMD="prune" ;;
-    --validate) CMD="validate" ;;
-    --use) CMD="use"; TARGET="${2:-}"; shift ;;
-    --plan) CMD="plan"; TARGET="${2:-}"; shift ;;
-    --include-optional) INCLUDE_OPTIONAL=1 ;;
-    --no-download) NO_DOWNLOAD=1 ;;
-    --force) FORCE=1 ;;
+    --list) CMD="list"; shift ;;
+    --status) CMD="status"; shift ;;
+    --prune) CMD="prune"; shift ;;
+    --validate) CMD="validate"; shift ;;
+    --use) CMD="use"; TARGET="${2:-}"; shift 2 ;;
+    --plan) CMD="plan"; TARGET="${2:-}"; shift 2 ;;
+    --use=*) CMD="use"; TARGET="${arg#--use=}"; shift ;;
+    --plan=*) CMD="plan"; TARGET="${arg#--plan=}"; shift ;;
+    --include-optional) INCLUDE_OPTIONAL=1; shift ;;
+    --no-download) NO_DOWNLOAD=1; shift ;;
+    --force) FORCE=1; shift ;;
     -h|--help)
       echo "用法：bash scripts/projects.sh [--list|--status|--plan <id>|--use <id>|--prune|--validate] [--include-optional] [--no-download] [--force]"
       exit 0 ;;
