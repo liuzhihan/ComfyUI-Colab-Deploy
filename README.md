@@ -6,6 +6,8 @@
 
 在线阅读：[ComfyUI Colab 多账号操作手册](https://liuzhihan.github.io/ComfyUI-Colab-Deploy/)
 
+项目状态、基线版本和下一阶段“按项目动态加载模型”的升级路线见：[PROJECT_STATE.md](PROJECT_STATE.md)。
+
 ```
 GitHub（ComfyUI 源码 + 14 个 custom_nodes + 脚本 + 配置）
         │  git clone / fetch（每个新会话只拉小文件，几十秒）
