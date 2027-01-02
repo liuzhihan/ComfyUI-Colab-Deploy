@@ -100,6 +100,7 @@
     (data.projects || []).forEach((p) => {
       const opt = make("option", null, p.name + (p.default ? "（默认）" : ""));
       opt.value = p.id;
+      opt.title = p.description || p.id;
       if (p.id === current) opt.selected = true;
       select.appendChild(opt);
     });

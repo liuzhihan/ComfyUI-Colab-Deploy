@@ -138,14 +138,25 @@ for path in glob.glob(repo + "/configs/projects/*.json"):
     if cfg.get("id"):
         projects.append(cfg)
 
+try:
+    manifest = json.load(open(repo + "/configs/models_manifest.json", encoding="utf-8"))
+    by_name = {m.get("name"): m for m in manifest.get("models", [])}
+except Exception:
+    by_name = {}
+
 # 默认项目排第一
 projects.sort(key=lambda c: (not c.get("default", False), c.get("name", "")))
 default_id = next((c["id"] for c in projects if c.get("default")), projects[0]["id"] if projects else "")
 
 print("可选项目：")
 for i, p in enumerate(projects, 1):
+    names = p.get("models", [])
+    total = sum(int(by_name.get(n, {}).get("size") or 0) for n in names)
     tag = "（默认）" if p.get("default") else ""
-    print("  %d. %s%s    id=%s    模型 %d 个" % (i, p.get("name", p["id"]), tag, p["id"], len(p.get("models", []))))
+    print("  %d. %s%s" % (i, p.get("name", p["id"]), tag))
+    print("       id=%s · 模型 %d 个 · 约 %.1f GiB" % (p["id"], len(names), total / (1024 ** 3)))
+    if p.get("description"):
+        print("       %s" % p["description"])
 
 choice = default_id
 if projects:

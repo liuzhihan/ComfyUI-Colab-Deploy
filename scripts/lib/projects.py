@@ -554,10 +554,16 @@ def main(argv=None):
     if args.cmd == "list":
         projects = load_projects()
         active = active_project_id()
+        by_name = {m.get("name"): m for m in load_manifest().get("models", [])}
         for pid, cfg in projects.items():
             mark = "（当前）" if pid == active else ""
             flag = " [默认]" if cfg.get("default") else ""
-            print("%-24s %s%s%s" % (pid, cfg.get("name", pid), flag, mark))
+            names = list(cfg.get("models") or [])
+            total = sum(int(by_name.get(n, {}).get("size") or 0) for n in names)
+            print(
+                "%-24s %s%s%s · %d 个模型 · %.2f GiB"
+                % (pid, cfg.get("name", pid), flag, mark, len(names), total / 2**30)
+            )
             print("    %s" % cfg.get("description", ""))
         return 0
 
