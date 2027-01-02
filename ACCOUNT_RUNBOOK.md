@@ -10,7 +10,7 @@
 
 ## 0. 先记住这套系统怎么分工
 
-- **GitHub**：保存 ComfyUI 代码、15 个自定义节点、部署脚本、依赖清单、模型清单、项目清单和版本锁。
+- **GitHub**：保存 ComfyUI 代码、16 个自定义节点（全部全局叠加）、部署脚本、依赖清单、模型清单、项目清单和版本锁。
 - **A 账号 Google Drive**：保存共享主目录 `AI_ComfyUI_Master`，包括模型下载记录、工作流备份、运行时快照、输出文件和账号日志。
 - **Colab 临时盘**：每个账号每次新会话都有自己的 `/content`。里面的 `/content/ComfyUI`、`/content/venv`、`/content/models` 会随运行时会话结束而清空。
 - **A 账号是共享主目录的所有者**：负责把 `AI_ComfyUI_Master` 共享给 B/C/D/E/F。
@@ -18,6 +18,7 @@
 - **输出集中保存**：所有账号生成的图片/视频都会写到 A 账号的 `AI_ComfyUI_Master/Outputs/`，便于统一管理。
 - **模型默认放 Colab 本地盘**：当前 `MODELS_MODE=local`，不占 A 的 15 GB Drive 配额，但每次新 Colab 会话都要重新下载。
 - **节点和依赖全量加载，模型按项目动态加载**：项目一 `Qwen-2.1-图像编辑`（默认，13 个模型约 18.93 GiB）；项目二 `Kandinsky 图片视频超分放大`（6 个模型约 14.27 GiB）。切项目用 `bash scripts/projects.sh --use <项目id>`，或在 ComfyUI 右上角「项目」面板里点。
+- **节点不分项目**：提示词小助手 `ComfyUI-Prompt-Assistant`（翻译 / 润色扩写 / 图片视频反推 / 提示词收藏，5 个节点 + 界面面板）和 `ComfyUI-KandinskySR` 都是全局节点，任何项目、任何工作流都能用。只有模型会随项目切换。
 - **上传限制已放宽**：`MAX_UPLOAD_SIZE_MB=102400`，即单文件上限约 100 GB，由 `launch.sh` 自动传入 ComfyUI。
 - **同一时间只操作一个账号的 Colab 会话**，避免多人同时更新快照或覆盖共享状态。
 
@@ -78,7 +79,7 @@ else:
 它会依次完成：
 
 - 找到 `MyDrive/AI_ComfyUI_Master/Runtime/snapshots/py313_torch211/` 最新快照；
-- 恢复 ComfyUI 与 15 个自定义节点 + 项目选择器；
+- 恢复 ComfyUI 与 16 个自定义节点（含 `ComfyUI-Prompt-Assistant` 提示词小助手、`ComfyUI-KandinskySR`）+ 项目选择器；
 - 应用 T4 Sage 安全直通补丁；
 - 创建 `/content/venv` 并安装依赖；
 - 按**当前项目**下载模型并校验 SHA-256（默认项目 `qwen21-image-edit` = 13 个）。
@@ -122,6 +123,8 @@ Tunnel Endpoint IP：x.x.x.x
 ```
 
 打开新的 LocalTunnel 地址；首次访问按页面提示填入本次输出的 `Tunnel Endpoint IP`。每次重启 URL 都会变化。
+
+> **提示词小助手**（`ComfyUI-Prompt-Assistant` v2.0.7）已经在环境里，打开 ComfyUI 后右上角会出现小助手按钮，节点菜单 `✨Prompt Assistant` 分类下能看到 5 个节点。它不是本项目专属：Qwen 工作流和 Kandinsky 工作流都能直接用它。第一次使用在它自己的设置里填你的大模型 API Key（或本地 Ollama 地址）；Key 存在当前账号的 `user/default/prompt-assistant/`，不会进 GitHub，`backup.sh` 也会跳过这个目录，不进 Drive 共享备份包。
 
 #### 第 6 格：自检（推荐）
 

@@ -11,3 +11,11 @@ onnxruntime<2              # 人脸检测等 ONNX 节点；CPU 版在 T4 + CUDA 
 # onnxruntime-gpu          # 可选 GPU 版；与 CUDA 13 可能有驱动兼容问题，不要和 CPU 版同时安装
 # insightface              # Impact-Pack FaceDetailer 依赖（节点 requirements 通常已包含）
 # hf_transfer              # 加速 HuggingFace 下载
+
+# ComfyUI-Prompt-Assistant（yawiii，v2.0.7）的 requirements.txt 只有这三个包：
+#   httpx / imageio / imageio-ffmpeg
+# 它的 pyproject.toml 还声明了 comfyui-frontend-package>=1.39.16，但前端的真正版本
+# 由锁定版 ComfyUI 的 requirements.txt（==1.62.4）决定，这里不重复声明，避免和 ComfyUI 抢版本。
+# 不在这里重复写这三个包：install_dependencies.sh 会自动收集节点的 requirements.txt
+# （跨文件按包名去重，保留第一次出现的条目）。这里只加“裸包名”的上界约束，
+# 若节点写了版本就不覆盖（见 scripts/lib/req_tool.py 的 EXTRA_CONSTRAINTS）。

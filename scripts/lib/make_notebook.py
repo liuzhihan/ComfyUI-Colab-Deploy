@@ -86,7 +86,7 @@ else:
     md("""
 ## 4. 一键部署（首次会安装依赖，约 3~8 分钟；之后换账号走快照/缓存会快很多）
 
-`bootstrap.sh` 会：探测运行时指纹 -> 找 Drive -> 同步 GitHub 上的 ComfyUI 与 15 个 custom_nodes -> 装上项目选择器 -> 创建 `/content/venv`（继承 Colab 的 torch）-> 过滤安装依赖（固定用 pip，不重装 torch/numpy）-> 只下载**当前项目**用到的模型 -> 记录状态。
+`bootstrap.sh` 会：探测运行时指纹 -> 找 Drive -> 同步 GitHub 上的 ComfyUI 与 16 个 custom_nodes（含提示词小助手 Prompt Assistant）-> 装上项目选择器 -> 创建 `/content/venv`（继承 Colab 的 torch）-> 过滤安装依赖（固定用 pip，不重装 torch/numpy）-> 只下载**当前项目**用到的模型 -> 记录状态。
 
 `ComfyUI-LG_HotReload` 已彻底移除，因为它的缓存 monkey patch 会让新版 ComfyUI 在运行工作流时触发 `cache_key_set KeyError`。恢复脚本会同时清理旧目录和 `.disabled` 残留。
 
@@ -106,7 +106,9 @@ else:
     md("""
 ## 5. 选择项目（节点和环境全量加载，模型跟着项目走）
 
-节点和 pip 依赖**始终全量加载**，一次装好两个项目要的东西；**模型按项目动态切换**。
+节点和 pip 依赖**始终全量加载**，一次装好所有项目要的东西；**模型按项目动态切换**。
+
+`✨提示词小助手`（ComfyUI-Prompt-Assistant v2.0.7）也是全局节点：翻译、润色扩写、图片/视频反推、提示词收藏，所有项目、所有工作流都能用。它需要先在设置里填自己的大模型 API Key（或本地 Ollama 地址），Key 只保存在本账号的 `user/default/prompt-assistant/` 里，不会进仓库。
 
 | 项目 | 内容 | 模型 |
 |---|---|---|
@@ -213,7 +215,7 @@ print(output.eval_js('google.colab.kernel.proxyPort(8188)'))
     md("""
 ## 7. 自检（运行环境、模型、节点、版本锁和 API）
 
-会检查 GPU/torch、Drive、**当前项目**的模型、16 个版本锁、15 个 custom_nodes + 项目选择器（并确认 `ComfyUI-LG_HotReload` 无残留）、`deis_2m` 采样器、`comfyui-rb-bridge`、`QwenImage21SageAttentionT8` 节点、KandinskySR 节点，以及 T4 上该 Sage 节点的安全直通补丁。
+会检查 GPU/torch、Drive、**当前项目**的模型、17 个版本锁、16 个 custom_nodes + 项目选择器（并确认 `ComfyUI-LG_HotReload` 无残留）、`deis_2m` 采样器、`comfyui-rb-bridge`、`QwenImage21SageAttentionT8` 节点、KandinskySR 节点、Prompt Assistant 的 5 个节点和它需要的 `httpx`/`imageio`/`imageio-ffmpeg`，以及 T4 上该 Sage 节点的安全直通补丁。
 """),
     code("""
 %cd /content/ComfyUI-Colab-Deploy
@@ -232,7 +234,7 @@ print(output.eval_js('google.colab.kernel.proxyPort(8188)'))
     md("""
 ## 9. 检查版本锁（只读，不改文件）
 
-`configs/version.lock.json` 已经固定了 16 个仓库的 commit。本单元格只检查上游默认分支有没有新提交，不会修改文件，也不需要 GitHub 凭据。
+`configs/version.lock.json` 已经固定了 17 个仓库的 commit。本单元格只检查上游默认分支有没有新提交，不会修改文件，也不需要 GitHub 凭据。
 
 如果提示有 `changed`，只说明上游出现了新提交；当前这套已验证的环境仍按 lock 使用，不需要立刻升级。
 """),

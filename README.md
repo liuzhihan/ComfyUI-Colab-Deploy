@@ -13,7 +13,7 @@
 切项目用 `bash scripts/projects.sh --use <项目id>`，或在 ComfyUI 界面右上角的「项目」面板里点。
 
 ```
-GitHub（ComfyUI 源码 + 15 个 custom_nodes + 脚本 + 配置 + 项目清单）
+GitHub（ComfyUI 源码 + 16 个 custom_nodes + 脚本 + 配置 + 项目清单）
         │  git clone / fetch（每个新会话只拉小文件，几十秒）
         ▼
 Colab 临时运行时（/content/ComfyUI + /content/venv，每次会话清空）
@@ -42,8 +42,8 @@ ComfyUI-Colab-Deploy
 ├── ComfyUI-Colab.ipynb          # 在 Colab 里打开这个，从上到下运行
 ├── configs/
 │   ├── colab.env                # 运行参数（账号标签、端口、隧道、运行时指纹…）
-│   ├── version.json             # ComfyUI + 15 个 custom_nodes 的地址
-│   ├── version.lock.json        # 16 个仓库的 commit 锁定（保证所有账号一致）
+│   ├── version.json             # ComfyUI + 16 个 custom_nodes 的地址
+│   ├── version.lock.json        # 17 个仓库的 commit 锁定（保证所有账号一致）
 │   ├── models_manifest.json     # 模型登记表（目标路径 / 下载 URL / sha256）
 │   ├── projects/                # 项目清单（每个项目用什么模型/节点/工作流）
 │   └── baseline/v0.1.0/         # v0.1.0 基线快照（项目一的复原依据）
@@ -63,7 +63,7 @@ ComfyUI-Colab-Deploy
 │   ├── sync_models.sh           # 按 models_manifest 下载缺失模型 + sha256 校验（可加 --project）
 │   ├── projects.sh              # 项目选择：--list / --status / --plan / --use / --prune
 │   ├── freeze_baseline.sh       # 冻结当前环境（pip freeze + 节点锁 + 模型清单）
-│   ├── verify_colab.py          # Colab 端环境/模型/节点/API 自检
+│   ├── verify_colab.py          # Colab 端环境/模型/节点/API 自检（含 Prompt Assistant）
 │   ├── upload_repo.sh           # 首次把仓库推到 GitHub（需要 GITHUB_TOKEN）
 │   └── lib/{common.sh, req_tool.py, make_notebook.py, projects.py, modelsync.py}
 └── .gitattributes / .gitignore
@@ -129,7 +129,7 @@ ultralytics/bbox/face_yolov8n.pt
 bash scripts/pin_versions.sh --check   # 只读：检查上游 HEAD 是否移动，不修改 lock
 ```
 
-`configs/version.lock.json` 已经固定了 15 个仓库的 commit，所有账号都按 lock 检出。`--check` 显示 `changed` 只表示上游有新提交；不要为了追新而改动已经跑通的环境。确认需要升级时再执行 `bash scripts/pin_versions.sh`，检查差异、提交并测试。
+`configs/version.lock.json` 已经固定了 17 个仓库的 commit，所有账号都按 lock 检出。`--check` 显示 `changed` 只表示上游有新提交；不要为了追新而改动已经跑通的环境。确认需要升级时再执行 `bash scripts/pin_versions.sh`，检查差异、提交并测试。
 
 ## 日常使用（每个账号 / 每次新会话）
 
@@ -239,8 +239,12 @@ bash scripts/sync_models.sh --project kandinsky-sr   # 只同步某个项目用�
 
 ## 项目选择（节点全量加载，模型按项目走）
 
-环境是**静态叠加**的：ComfyUI + 15 个 custom_nodes + pip 依赖一次装好，两个项目共用，谁也不卸载谁。
+环境是**静态叠加**的：ComfyUI + 16 个 custom_nodes + pip 依赖一次装好，所有项目共用，谁也不卸载谁。
 **模型是动态的**：ComfyUI 只看得到当前项目的那批文件。
+
+节点不分项目：**提示词小助手**（`ComfyUI-Prompt-Assistant` v2.0.7，翻译/润色扩写/图片视频反推/提示词收藏）
+和 `ComfyUI-KandinskySR` 都是全局加载的，任何项目、任何工作流都能直接搜到、直接连线。只有模型会被切走。
+小助手的 API Key 在它自己的配置面板里填，存在本账号的 `user/default/prompt-assistant/`，不写进仓库；`backup.sh` 也会跳过这个目录，不进 Drive 共享备份包。
 
 ```bash
 bash scripts/projects.sh --list              # 有哪些项目
@@ -284,7 +288,9 @@ Colab 笔记本第 5 节也是交互的：运行后列出项目并**等你输入
 | KSampler 报缺少采样器 `deis_2m` / `res_2m` | 这是 RES4LYF 节点注册的采样器名（不是 ComfyUI 内置）。`version.json` 已加入 `RES4LYF`，跑一次 `restore.sh`（或 `bootstrap.sh`）后重启 `launch.sh`；日志里应有 `[OK] RES4LYF @ ...` 和 `(RES4LYF) Importing beta samplers.` |
 | 想只在本机看（不开公网） | `TUNNEL=none bash scripts/launch.sh` |
 | 隧道进程状态/URL | `bash scripts/launch.sh --status`（同时列出 cloudflared 与 localtunnel 两个 URL 及 Endpoint IP） |
-| GitHub 仓库 URL 有误 | `bash scripts/doctor.sh --check-urls` 会逐个 `git ls-remote` 检查 `version.json` 里 16 个仓库 |
+| GitHub 仓库 URL 有误 | `bash scripts/doctor.sh --check-urls` 会逐个 `git ls-remote` 检查 `version.json` 里 17 个仓库 |
+| 找不到 `✨Prompt Translate` / `✨Prompt Enhance` / `✨Image Caption (VLM)` 等节点 | 重跑 `scripts/restore.sh`（会按 lock 检出 `ComfyUI-Prompt-Assistant`）、`scripts/install_dependencies.sh`，重启 `launch.sh`；`verify_colab.py` 会逐项检查这 5 个节点 |
+| 提示词小助手面板能出来但请求报错 | 先在插件设置里填好 API Key（或本地 Ollama 地址）；`httpx`/`imageio`/`imageio-ffmpeg` 缺失时 `verify_colab.py` 会报出来 |
 | 切项目后模型下拉框还是旧的 | 刷新一下 ComfyUI 页面；`bash scripts/projects.sh --status` 确认当前项目 |
 | Kandinsky 超分报显存不够 | T4 只有 15GB：图像用 int8 模型（不要换 bf16），视频 `window_frames` 调小（121 或更低）、`scale` 用 2x |
 | Kandinsky 超分很慢/内核报错 | T4 是 sm75，跑不了 fast 内核，工作流里已经固定 `kernels=exact`。这是预期行为（exact 是参考实现的算术，慢但准） |

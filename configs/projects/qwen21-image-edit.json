@@ -2,7 +2,7 @@
   "id": "qwen21-image-edit",
   "name": "Qwen-2.1-图像编辑",
   "default": true,
-  "description": "原有已验证环境：ComfyUI 0.50.0 + 14 个自定义节点 + 13 个 Qwen-Image-2.1 相关模型。选中本项后的行为与 v0.1.0 完全一致，只多一层选择。",
+  "description": "原有已验证环境：13 个 Qwen-Image-2.1 相关模型，模型路径与 v0.1.0 完全一致，只多一层选择。节点是全局叠加的（v0.1.0 的 14 个 + 提示词小助手 + KandinskySR + 项目选择器），不分项目、所有工作流都能用。",
   "models": [
     "qwen_image_2.1_int8_convrot.safetensors",
     "qwen_image_2.1_vae_bf16.safetensors",

@@ -38,7 +38,7 @@
 - `sage=0 kitchen=0` 是 T4 直通后的正常现象。
 - 首次运行较慢来自模型首次下载/加载/内核编译，后续同会话运行才是采样性能对照基准。
 
-## 2. 当前阶段目标（v0.2.0 开发中，已实现待真机验证 · main @ 6bc5ef1）
+## 2. 当前阶段目标（v0.2.0 开发中，已实现待真机验证 · main @ cf52d90）
 
 目标形态（已确认的设计）：
 
@@ -62,6 +62,12 @@
   由 `restore.sh` 安装，写进 `deploy_repo.txt` 指向部署仓库。
 - **T4 适配**：fast 内核要 CUDA sm80+ 且有 Triton，T4 是 sm75 → 工作流里 `kernels` 固定 `exact`；
   图像/视频模型用 int8 ConvRot；视频 `window_frames=121`、`scale=2x`、`stitch=pixels`。
+- **全局节点再叠加一个：`ComfyUI-Prompt-Assistant`**（yawiii，v2.0.7，commit `7c40382d`），
+  提示词小助手：5 个 V3 节点（`PromptTranslate` / `PromptExpand` / `ImageCaptionNode` / `VideoCaptionNode` / `KontextPresetNode`）
+  + 前端面板。**所有项目共用，不随项目切换**。pip 依赖 `httpx` / `imageio` / `imageio-ffmpeg`
+  （`req_tool.py` 给裸包名加保守上界 `<1.0` / `<3.0` / `<1.0`）；前端 `comfyui-frontend-package` 继续由锁定版 ComfyUI 管（`==1.62.4`），
+  不重复写入 `requirements-colab.txt`。API Key 由用户在插件面板里填，存本账号 `user/default/prompt-assistant/`，不进仓库。
+  `verify_colab.py` 会检查这 5 个节点、插件 `/api/version` 和 3 个依赖的 import。
 
 ## 3. 实现进度
 
@@ -72,11 +78,12 @@
 | 3 | 模型可见性（搬文件方案）+ `scripts/lib/modelsync.py` | 已完成 |
 | 4 | Notebook 增加“选择项目”单元（现共 10 节 / 20 格） | 已完成 |
 | 5 | ComfyUI 界面项目面板（`nodes/comfyui-project-loader/`） | 已完成 |
-| 6 | `verify_colab.py` 增加项目/模型/新节点检查 | 已完成 |
+| 6 | `verify_colab.py` 增加项目/模型/新节点检查（含 Prompt Assistant） | 已完成 |
 | 7 | KandinskySR 部署 + 两个 T4 适配工作流 + 测试素材 | 已完成 |
-| 8 | 账号手册与 README 更新 | 已完成 |
-| 9 | **真实 Colab T4 上跑通两个工作流 + 验证项目切换** | **待做** |
-| 10 | 打 `v0.2.0` 标签 | 待做 |
+| 8 | 全局叠加 `ComfyUI-Prompt-Assistant` v2.0.7（节点 + 依赖 + 自检 + 文档） | 已完成 |
+| 9 | 账号手册与 README 更新 | 已完成 |
+| 10 | **真实 Colab T4 上跑通两个工作流 + 验证项目切换 + Prompt Assistant 面板/节点** | **待做** |
+| 11 | 打 `v0.2.0` 标签 | 待做 |
 
 真机验证清单：
 
@@ -105,8 +112,8 @@
 | `ACCOUNT_RUNBOOK.md` | A 主账号与 B–F 普通账号完整操作手册 |
 | `README.md` | 项目说明、部署、恢复、故障排查 |
 | `ComfyUI-Colab.ipynb` | Colab 操作入口 |
-| `configs/version.json` | ComfyUI + 15 个 custom nodes 仓库地址 |
-| `configs/version.lock.json` | 16 个仓库固定 commit |
+| `configs/version.json` | ComfyUI + 16 个 custom nodes 仓库地址（含全局的 Prompt Assistant / KandinskySR） |
+| `configs/version.lock.json` | 17 个仓库固定 commit |
 | `configs/models_manifest.json` | 21 个模型登记表（Qwen 13 + Kandinsky 8） |
 | `configs/projects/*.json` | 项目清单（两个项目 + `_TEMPLATE.json` 新项目模板） |
 | `configs/projects/README.md` | 新增项目的固定流程与规则 |
@@ -115,7 +122,7 @@
 | `workflows/kandinsky/` | Kandinsky 两个 T4 适配工作流（+ upstream 原版对照） |
 | `assets/kandinsky/` | Kandinsky 测试图 / 测试视频 |
 | `configs/colab.env` | 运行时、隧道、模型模式、上传上限等 |
-| `requirements/requirements-colab.txt` | Colab 额外依赖，含 `onnxruntime<2` |
+| `requirements/requirements-colab.txt` | Colab 额外依赖，含 `onnxruntime<2`（Prompt Assistant 的 `httpx`/`imageio`/`imageio-ffmpeg` 由其节点 requirements 自动收集，`req_tool.py` 只给裸包名加 `<1.0`/`<3.0` 上界） |
 | `scripts/bootstrap.sh` | 恢复 + 安装依赖 + 只同步当前项目的模型 |
 | `scripts/restore.sh` | GitHub/快照恢复，清理废弃节点，应用 T4 补丁，装项目选择器 |
 | `scripts/launch.sh` | 启动 ComfyUI 与 LocalTunnel/Cloudflare |

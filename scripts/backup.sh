@@ -43,7 +43,10 @@ if [[ -d "$MASTER_DIR/Accounts" ]]; then
     rel="${f#"$MASTER_DIR/Accounts/"}"
     mkdir -p "$STAGE/accounts/$(dirname "$rel")"
     cp -f "$f" "$STAGE/accounts/$rel"
-  done < <(find "$MASTER_DIR/Accounts" -type f \( -name '*.json' -o -name '*.yaml' -o -name '*.yml' -o -name '*.ini' -o -name '*.toml' \) -size -20M -print0 2>/dev/null || true)
+  # 排除 Prompt Assistant 的用户配置：user/default/prompt-assistant/config/config.json
+  # 里存着大模型 API Key（明文），不能进 Drive/Backup 共享包。
+  done < <(find "$MASTER_DIR/Accounts" -type f \( -name '*.json' -o -name '*.yaml' -o -name '*.yml' -o -name '*.ini' -o -name '*.toml' \) \
+    ! -path '*/prompt-assistant/*' -size -20M -print0 2>/dev/null || true)
 fi
 
 # 3) 各 custom_node 的小配置文件（例如 Easy-Use 的 config.yaml、Impact 的 config）

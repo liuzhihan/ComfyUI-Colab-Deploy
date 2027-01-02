@@ -6,6 +6,9 @@
 
 1. **节点和 pip 依赖只叠加**：新项目要的节点写进 `configs/version.json` 的 `custom_nodes`，
    并在 `version.lock.json` 里 pin 住 commit。所有项目共用同一份环境，谁也不卸载谁。
+   节点**不分项目**：装一次就全工作流可用，项目清单里的 `nodes` 只是“这个项目来自哪些节点”的说明，不控制加载。
+   当前全局节点 = v0.1.0 的 14 个 + `ComfyUI-Prompt-Assistant`（提示词小助手）+ `ComfyUI-KandinskySR`（超分）
+   + 本仓库自带的 `comfyui-project-loader`（项目选择器）。
 2. **模型按项目动态走**：每个项目在 `models` 里列出自己用到的模型（名字必须在
    `configs/models_manifest.json` 里登记过）。切到该项目时，只把这批模型放进 `Models/`，
    其它项目的模型挪到 `Models_store/<项目id>/`，切回来再搬回，不重新下载。

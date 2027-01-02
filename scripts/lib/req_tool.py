@@ -59,6 +59,10 @@ EXTRA_CONSTRAINTS = {
     "tqdm": "<5.0",
     "aiohttp": "<4.0",
     "uvicorn": "<1.0",
+    # ComfyUI-Prompt-Assistant（yawiii v2.0.7）：requirements.txt 里是裸包名
+    "httpx": "<1.0",
+    "imageio": "<3.0",
+    "imageio-ffmpeg": "<1.0",
 }
 
 NAME_RE = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)")

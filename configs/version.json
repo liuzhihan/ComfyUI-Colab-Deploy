@@ -30,6 +30,12 @@
       "note": "Kandinsky 6.0 VSR 2.0 + Kandinsky ImageSR 2.0 超分节点。零 pip 依赖（pyproject 里 dependencies = []）。fast 内核需要 RTX30+ 的 Triton，T4 上必须选 exact"
     },
     {
+      "name": "ComfyUI-Prompt-Assistant",
+      "url": "https://github.com/yawiii/ComfyUI-Prompt-Assistant.git",
+      "ref": "",
+      "note": "提示词小助手 v2.0.7（V3 节点：PromptTranslate / ImageCaptionNode / KontextPresetNode / PromptExpand / VideoCaptionNode + 右侧提示词面板）。全局节点，不分项目；pip 依赖 httpx / imageio / imageio-ffmpeg。API Key 由用户在界面里自己填，不进仓库"
+    },
+    {
       "name": "RES4LYF",
       "url": "https://github.com/ClownsharkBatwing/RES4LYF.git",
       "ref": "",

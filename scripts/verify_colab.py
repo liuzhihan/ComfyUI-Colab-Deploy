@@ -107,7 +107,8 @@ def main():
             fail(problems, "torch.cuda.is_available() 为 False")
     except Exception as e:
         fail(problems, "torch import 失败：%s" % e)
-    for mod in ("numpy", "transformers", "safetensors", "cv2", "onnxruntime"):
+    for mod in ("numpy", "transformers", "safetensors", "cv2", "onnxruntime",
+                "httpx", "imageio", "imageio_ffmpeg"):
         try:
             m = importlib.import_module(mod)
             print("%-12s %s" % (mod, getattr(m, "__version__", "?")))
@@ -122,6 +123,26 @@ def main():
             print("[INFO] SageAttention 未安装；T4 上 T8 节点将直通原生注意力")
     except Exception as e:
         fail(problems, "检查 ComfyUI SageAttention 失败：%s" % e)
+
+    # Prompt Assistant v2.0.7 的前端交互依赖 ComfyUI Frontend 1.59+ 的样式修复；
+    # 这里确认锁定版 ComfyUI requirements.txt 指定的前端包确实装到了 venv/系统里。
+    try:
+        from importlib import metadata
+        have = metadata.version("comfyui-frontend-package")
+        print("comfyui-frontend-package:", have)
+        comfy_req = os.path.join("/content/ComfyUI", "requirements.txt")
+        if os.path.isfile(comfy_req):
+            want = ""
+            with open(comfy_req, encoding="utf-8", errors="replace") as f:
+                for raw in f:
+                    line = raw.split("#", 1)[0].strip()
+                    if line.lower().startswith("comfyui-frontend-package"):
+                        want = line.split("==")[-1].strip()
+                        break
+            if want and have != want:
+                fail(problems, "comfyui-frontend-package 版本 %s 与 ComfyUI 固定版本 %s 不一致" % (have, want))
+    except Exception:
+        print("comfyui-frontend-package: (ComfyUI 自带前端，或包名不可用)")
 
     section("Colab 环境变量")
     for key in ("COLAB_GPU", "COLAB_TPU_ADDR", "COLAB_RELEASE_TAG", "COLAB_JUPYTER_IP"):
@@ -163,8 +184,8 @@ def main():
         print("lock:", lock_path)
         print("generated_at:", lock.get("generated_at", "(unknown)"))
         print("pinned repos:", len(resolved))
-        if len(resolved) < 16:
-            fail(problems, "version.lock.json 只有 %d 个仓库，预期至少 16 个" % len(resolved))
+        if len(resolved) < 17:
+            fail(problems, "version.lock.json 只有 %d 个仓库，预期至少 17 个" % len(resolved))
     except Exception as e:
         resolved = {}
         fail(problems, "读取 version.lock.json 失败：%s" % e)
@@ -303,6 +324,33 @@ def main():
             fail(problems, "KandinskyVideoSRLoader 没有加载（ComfyUI-KandinskySR 未装好）")
     except Exception as e:
         fail(problems, "检查 KandinskySR 节点失败：%s" % e)
+    try:
+        pa_nodes = [
+            "PromptTranslate",
+            "ImageCaptionNode",
+            "KontextPresetNode",
+            "PromptExpand",
+            "VideoCaptionNode",
+        ]
+        loaded, lost = [], []
+        for node_id in pa_nodes:
+            try:
+                status, data = get_json(base + "/api/object_info/" + node_id)
+                (loaded if node_id in data else lost).append(node_id)
+            except Exception:
+                lost.append(node_id)
+        print("Prompt Assistant:", "LOADED (%d)" % len(loaded) if not lost else "PARTIAL/MISSING (%s)" % ", ".join(lost))
+        if lost:
+            fail(problems, "ComfyUI-Prompt-Assistant 节点没有加载：%s" % ", ".join(lost))
+    except Exception as e:
+        fail(problems, "检查 Prompt Assistant 节点失败：%s" % e)
+    try:
+        status, data = get_json(base + "/api/ComfyUI-Prompt-Assistant/api/version")
+        print("Prompt Assistant API version:", json.dumps(data, ensure_ascii=False)[:200])
+        if status != 200:
+            fail(problems, "Prompt Assistant API 返回状态 %s" % status)
+    except Exception as e:
+        fail(problems, "Prompt Assistant API 不可用：%s" % e)
 
     section("磁盘")
     for path in ("/content", "/content/drive/MyDrive"):
