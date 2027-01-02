@@ -38,36 +38,65 @@
 - `sage=0 kitchen=0` 是 T4 直通后的正常现象。
 - 首次运行较慢来自模型首次下载/加载/内核编译，后续同会话运行才是采样性能对照基准。
 
-## 2. 下一阶段目标（尚未实现，待新窗口继续）
+## 2. 当前阶段目标（v0.2.0 开发中，已实现待真机验证）
 
-用户计划继续扩展节点，以运行更多类型的工作流，但 Colab 本地盘和 Drive 空间有限，不能一次加载全部模型。目标形态：
+目标形态（已确认的设计）：
 
-1. 保留现有节点和基础环境全量加载。
-2. 维护一个项目/工作流目录（project catalog），每个项目声明所需节点、依赖和模型清单。
-3. ComfyUI 启动后，向用户输出一张可选项目列表。
-4. 用户选择某个项目后，只动态加载该项目需要的模型，不把其它项目的大模型全部放入 `/content/models`。
-5. 项目切换时处理旧模型释放、缺失模型下载/校验、ComfyUI 模型目录可见性和工作流加载。
-6. 需要兼顾 Colab T4 15 GB 显存、Colab 本地盘容量和 A 账号 Drive 15 GB 配额。
+1. 节点和 pip 依赖**全量加载**，一次装好所有项目要的东西，只叠加不卸载。
+2. `configs/projects/<project_id>.json` 是项目目录：每个项目声明自己的模型、节点、工作流、测试素材。
+3. 项目列表在 **Colab 单元输出**和 **ComfyUI 界面面板**两处都能看到（两个都做）。
+4. 用户选择项目后，只把**该项目**的模型放进 ComfyUI 看得见的目录；别的项目挪到模型仓库。
+5. 切换时处理旧模型释放、缺失模型下载/校验、模型目录可见性和工作流/素材就位。
+6. 兼顾 Colab T4 15 GB 显存、Colab 本地盘容量和 A 账号 Drive 15 GB 配额。
 
-尚未确定、开工前需要与用户确认的设计点：
+已定下来的设计决策：
 
-- 项目列表展示在 Colab 输出、ComfyUI 自定义节点/面板，还是两者都有。
-- 模型是首次选择时下载到 `/content/models`，还是保留在 Drive/外部缓存并按需复制；当前 `MODELS_MODE=local`。
-- 切换项目时是否自动停止当前工作流、清理未使用模型，以及是否保留最近使用的模型缓存。
-- 项目元数据的格式：建议 `configs/projects/<project_id>.json` 或 `configs/projects.json`，记录 `workflow`、`nodes`、`models`、`vram_gb`、`notes`。
-- 是否需要项目级工作流目录、模型分组和校验（sha256）。
-- 是否需要兼容现有 `configs/models_manifest.json` 的 13 个模型作为默认项目。
+- **模型隔离用"搬文件"，不用软链**：Google Drive 的 FUSE 不支持 `ln -s`。
+  当前项目的模型放在 `Models/<target>`（路径和 v0.1.0 一模一样）；切走的挪到 `Models_store/<project_id>/<target>`，
+  切回来直接搬回（同一文件系统内是 rename，不复制、不重下）。
+- **模型仓库上限 40GB**（`MODEL_STORE_CAP_GB`），超了按最久未用删整个项目缓存。
+- **正在跑工作流时拒绝切换**（`/queue` 有任务就返回 409 / 退出码 1），加 `--force` 可强切。
+- **KandinskySR 节点进 `version.json` + `version.lock.json`**（commit `a5ab6935`），
+  和其它节点同源同管；它**零 pip 依赖**（`pyproject.toml` 里 `dependencies = []`），环境叠加成本为零。
+- **项目选择器节点**（`nodes/comfyui-project-loader/`）是本仓库自带的，不进上游 pin，
+  由 `restore.sh` 安装，写进 `deploy_repo.txt` 指向部署仓库。
+- **T4 适配**：fast 内核要 CUDA sm80+ 且有 Triton，T4 是 sm75 → 工作流里 `kernels` 固定 `exact`；
+  图像/视频模型用 int8 ConvRot；视频 `window_frames=121`、`scale=2x`、`stitch=pixels`。
 
-## 3. 建议的实现顺序
+## 3. 实现进度
 
-1. **先建立项目目录模型**：在 `configs/` 下设计项目 manifest，不破坏现有 `models_manifest.json`。
-2. **增加项目列表命令**：例如 `scripts/projects.sh --list`，读取项目目录并输出编号、名称、所需模型、预计大小、当前已加载状态。
-3. **增加项目选择/加载命令**：例如 `scripts/projects.sh --use <id>`，只下载并校验该项目模型，写入当前项目状态。
-4. **处理模型可见性**：ComfyUI 的 `--models-directory` 需要能按项目看到对应模型；评估符号链接、独立模型根目录或动态目录切换，避免重复占用本地盘。
-5. **接入 Notebook**：在 `ComfyUI-Colab.ipynb` 增加“列出项目 → 选择项目 → 加载模型 → 启动 ComfyUI”的单元格。
-6. **接入自检**：`verify_colab.py` 增加当前项目、模型完整性、节点依赖检查。
-7. **更新账号手册和 Pages**：`ACCOUNT_RUNBOOK.md` 增加项目选择流程，推送后自动更新网页。
-8. **在真实 T4 上做一次项目切换和完整工作流验证**，通过后再打下一个版本标签（建议 `v0.2.0`）。
+| # | 内容 | 状态 |
+|---|---|---|
+| 1 | 项目目录模型（`configs/projects/*.json`） | 已完成 |
+| 2 | `scripts/projects.sh --list/--status/--plan/--use/--prune` + `scripts/lib/projects.py` | 已完成 |
+| 3 | 模型可见性（搬文件方案）+ `scripts/lib/modelsync.py` | 已完成 |
+| 4 | Notebook 增加“选择项目”单元（现共 10 节 / 20 格） | 已完成 |
+| 5 | ComfyUI 界面项目面板（`nodes/comfyui-project-loader/`） | 已完成 |
+| 6 | `verify_colab.py` 增加项目/模型/新节点检查 | 已完成 |
+| 7 | KandinskySR 部署 + 两个 T4 适配工作流 + 测试素材 | 已完成 |
+| 8 | 账号手册与 README 更新 | 已完成 |
+| 9 | **真实 Colab T4 上跑通两个工作流 + 验证项目切换** | **待做** |
+| 10 | 打 `v0.2.0` 标签 | 待做 |
+
+真机验证清单：
+
+1. `bootstrap.sh` → 只下 Qwen 项目的 13 个模型，ComfyUI 起得来，`deis_2m` / `RB_StringBridge` / `QwenImage21SageAttentionT8` 都在。
+2. `projects.sh --use kandinsky-sr` → 切走 Qwen 模型、下 6 个 Kandinsky 模型（约 14.27 GiB）、界面模型下拉框只剩 Kandinsky 的。
+3. 图像工作流 `workflows/kandinsky/kandinsky_image_sr_t4.json` 跑通，输出 2560x1696。
+4. 视频工作流 `workflows/kandinsky/kandinsky_video_sr_t4.json` 跑通，输出 960x540 带音轨。
+5. `projects.sh --use qwen21-image-edit` → 模型从仓库搬回，不用重新下载。
+
+## 3.1 以后新增项目：固定规则
+
+规则对所有项目都一样，新增项目不用改任何脚本：
+
+1. **节点只叠加**：新节点写进 `configs/version.json` → pin 进 `version.lock.json`。`install_dependencies.sh` 自动收它的 `requirements.txt`。
+2. **模型登记**：新模型写进 `configs/models_manifest.json`（`name`/`target`/`url`/`sha256`/`size`），`target` 放自己的子目录。
+3. **项目清单**：复制 `configs/projects/_TEMPLATE.json` → `configs/projects/<id>.json`，填 `name`/`models`/`nodes`/`workflows`/`inputs`。
+4. **校验**：`bash scripts/projects.sh --validate`（查模型在不在 manifest、target 撞不撞车、节点在不在 version.json、文件在不在、default 是否唯一）。
+5. **切换**：`bash scripts/projects.sh --use <id>`，缺的自动下载，切走的挪进 `Models_store/<id>/`。
+
+说明文档：`configs/projects/README.md`。
 
 ## 4. 当前仓库重要文件
 

@@ -41,6 +41,19 @@ patch_t8_for_t4() {
   ok "已确保 Qwen T8 Sage 节点在 T4 上安全直通"
 }
 
+# 本仓库自带的节点（不在上游清单里，所以不走 version.json）：
+# 项目选择器 —— 界面里切项目，模型跟着换。
+install_project_selector() {
+  local src="$REPO_ROOT/nodes/comfyui-project-loader"
+  local dst="$COMFY_HOME/custom_nodes/comfyui-project-loader"
+  [[ -d "$src" ]] || return 0
+  mkdir -p "$dst"
+  rm -rf "$dst/web"
+  cp -r "$src/." "$dst/" || die "项目选择器节点安装失败"
+  printf '%s\n' "$REPO_ROOT" > "$dst/deploy_repo.txt"
+  ok "已安装项目选择器节点：comfyui-project-loader"
+}
+
 # 快照恢复：Drive/Runtime/snapshots/<runtime>/latest.tar + latest.manifest
 try_snapshot_restore() {
   local tar_name manifest_name want_sig got_sig
@@ -67,6 +80,7 @@ try_snapshot_restore() {
   [[ -f "$COMFY_HOME/main.py" ]] || { warn "快照里没有 main.py，回退 git"; return 1; }
   remove_retired_nodes
   patch_t8_for_t4
+  install_project_selector
   ok "已从快照恢复：$COMFY_HOME"
   return 0
 }
@@ -202,6 +216,7 @@ done < <(read_repos)
 
 remove_retired_nodes
 patch_t8_for_t4
+install_project_selector
 
 # custom_nodes 里如果存在旧版残留目录（不在清单里的），保留不动，避免误删用户自己装的节点
 ok "代码恢复完成：$COMFY_HOME"

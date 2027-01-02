@@ -1,0 +1,32 @@
+{
+  "id": "my-new-project",
+  "name": "新项目的中文名",
+  "default": false,
+  "description": "一句话说明这个项目是干什么的、用什么节点、模型多大。",
+  "models": [
+    "在 models_manifest.json 里的模型 name"
+  ],
+  "optional_models": [
+    "可选模型（--include-optional 才会下）"
+  ],
+  "model_dirs": [
+    "diffusion_models/my-project",
+    "vae/my-project"
+  ],
+  "nodes": [
+    "ComfyUI-XXX（必须已经在 configs/version.json 的 custom_nodes 里）"
+  ],
+  "workflows": [
+    {
+      "file": "workflows/my-project/xxx.json",
+      "title": "工作流说明"
+    }
+  ],
+  "inputs": [
+    {
+      "file": "assets/my-project/test_input.png",
+      "title": "测试素材说明"
+    }
+  ],
+  "notes": "可选：显存、T4 注意事项、已知坑"
+}

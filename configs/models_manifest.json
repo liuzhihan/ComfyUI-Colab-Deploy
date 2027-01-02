@@ -100,6 +100,70 @@
       "sha256": "7dc0a53aba4dbc70c204f498936a619d226559da11011f748c389189af46b664",
       "size": 209753576,
       "note": "BFS Body Swap V1.0 LoRA for Qwen Image 2.1，放 Models/loras/"
+    },
+    {
+      "name": "kandinsky_image_sr_2.0_int8_convrot.safetensors",
+      "target": "diffusion_models/kandinsky-sr/kandinsky_image_sr_2.0_int8_convrot.safetensors",
+      "url": "https://huggingface.co/PedroMarinhoDev/Kandinsky-SR-ComfyUI/resolve/main/diffusion_models/kandinsky-sr/kandinsky_image_sr_2.0_int8_convrot.safetensors",
+      "sha256": "a9e7029891ae737dca2b91710282ca7316f310ea5f5fd13e45ac13ac737d218f",
+      "size": 5135652200,
+      "note": "Kandinsky ImageSR 2.0 图像超分 transformer（int8 ConvRot）。T4 首选：峰值显存约 7.0GB"
+    },
+    {
+      "name": "kandinsky_image_sr_2.0_bf16.safetensors",
+      "target": "diffusion_models/kandinsky-sr/kandinsky_image_sr_2.0_bf16.safetensors",
+      "url": "https://huggingface.co/PedroMarinhoDev/Kandinsky-SR-ComfyUI/resolve/main/diffusion_models/kandinsky-sr/kandinsky_image_sr_2.0_bf16.safetensors",
+      "sha256": "fb2c80e92cb5879f8239242cf89284c57bd97a99dfc36b1bd893f6bc81e3c93f",
+      "size": 9063103688,
+      "note": "Kandinsky ImageSR 2.0 图像超分 transformer（bf16）。峰值显存约 12GB，T4 上大概率 OOM，属可选件"
+    },
+    {
+      "name": "kandinsky6_vsr_2.0_distilled2steps_int8_convrot.safetensors",
+      "target": "diffusion_models/kandinsky-sr/kandinsky6_vsr_2.0_distilled2steps_int8_convrot.safetensors",
+      "url": "https://huggingface.co/PedroMarinhoDev/Kandinsky-SR-ComfyUI/resolve/main/diffusion_models/kandinsky-sr/kandinsky6_vsr_2.0_distilled2steps_int8_convrot.safetensors",
+      "sha256": "cc5a360022a89475e436fa321ab4fc7d8f6eb42fec33c0a4c06ddf0689f75d83",
+      "size": 1956649720,
+      "note": "Kandinsky 6.0 VSR 2.0 视频超分 DiT（int8 ConvRot）。T4 首选"
+    },
+    {
+      "name": "kandinsky6_vsr_2.0_distilled2steps_bf16.safetensors",
+      "target": "diffusion_models/kandinsky-sr/kandinsky6_vsr_2.0_distilled2steps_bf16.safetensors",
+      "url": "https://huggingface.co/PedroMarinhoDev/Kandinsky-SR-ComfyUI/resolve/main/diffusion_models/kandinsky-sr/kandinsky6_vsr_2.0_distilled2steps_bf16.safetensors",
+      "sha256": "57d843cce8f4e868891d895808e2e3aad6ff76c6d12c54a7b05340e491fcb91e",
+      "size": 3187645912,
+      "note": "Kandinsky 6.0 VSR 2.0 视频超分 DiT（bf16）。显存更紧，属可选件"
+    },
+    {
+      "name": "kandinsky_kvae_3d_2.0_t4s16_bf16.safetensors",
+      "target": "vae/kandinsky-sr/kandinsky_kvae_3d_2.0_t4s16_bf16.safetensors",
+      "url": "https://huggingface.co/PedroMarinhoDev/Kandinsky-SR-ComfyUI/resolve/main/vae/kandinsky-sr/kandinsky_kvae_3d_2.0_t4s16_bf16.safetensors",
+      "sha256": "f53d23209308a04f0a0732ee362fb9930b8190ae86ca0a46360d7585c33be491",
+      "size": 3477800630,
+      "note": "Kandinsky 3D VAE（视频用），64 通道 / 16x 空间 / 4x 时间"
+    },
+    {
+      "name": "kandinsky6_sr_latent_upscaler_x2_bf16.safetensors",
+      "target": "latent_upscale_models/kandinsky-sr/kandinsky6_sr_latent_upscaler_x2_bf16.safetensors",
+      "url": "https://huggingface.co/PedroMarinhoDev/Kandinsky-SR-ComfyUI/resolve/main/latent_upscale_models/kandinsky-sr/kandinsky6_sr_latent_upscaler_x2_bf16.safetensors",
+      "sha256": "809b689e6c7d0a77c09407b840056a2392ed879c5721330302c8d8817af29de0",
+      "size": 1525535752,
+      "note": "Kandinsky 6.0 VSR latent upscaler x2（x2 与 x2.25 路线用它）"
+    },
+    {
+      "name": "kandinsky6_sr_latent_upscaler_x4_bf16.safetensors",
+      "target": "latent_upscale_models/kandinsky-sr/kandinsky6_sr_latent_upscaler_x4_bf16.safetensors",
+      "url": "https://huggingface.co/PedroMarinhoDev/Kandinsky-SR-ComfyUI/resolve/main/latent_upscale_models/kandinsky-sr/kandinsky6_sr_latent_upscaler_x4_bf16.safetensors",
+      "sha256": "f5867f653a31190892f4a31d4b17d6ea2f6c88656b1f3918b6eef86444103663",
+      "size": 2887738800,
+      "note": "Kandinsky 6.0 VSR latent upscaler x4（x4 路线用）"
+    },
+    {
+      "name": "ae.safetensors",
+      "target": "vae/ae.safetensors",
+      "url": "https://huggingface.co/unsloth/FLUX.1-schnell/resolve/main/ae.safetensors",
+      "sha256": "afc8e28272cd15db3919bacdb6918ce9c1ed22e96cb12c4d5ed0fba823529e38",
+      "size": 335304388,
+      "note": "FLUX.1-schnell 的 VAE（Kandinsky ImageSR 2.0 配套）。上游 black-forest-labs 仓库需要授权，这里用公开镜像"
     }
   ],
   "model_dirs": [
@@ -112,6 +176,7 @@
     "text_encoders",
     "clip_vision",
     "upscale_models",
+    "latent_upscale_models",
     "ultralytics/bbox"
   ]
 }

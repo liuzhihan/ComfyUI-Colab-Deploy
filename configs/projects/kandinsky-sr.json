@@ -1,0 +1,47 @@
+{
+  "id": "kandinsky-sr",
+  "name": "Kandinsky 图片视频超分放大",
+  "default": false,
+  "description": "Kandinsky 6.0 Video SR 2.0 + Kandinsky ImageSR 2.0：图像 x2/x4、视频 x2/x2.25/x4 超分。节点来自 ComfyUI-KandinskySR（零 pip 依赖），模型来自 PedroMarinhoDev/Kandinsky-SR-ComfyUI。",
+  "models": [
+    "kandinsky_image_sr_2.0_int8_convrot.safetensors",
+    "kandinsky6_vsr_2.0_distilled2steps_int8_convrot.safetensors",
+    "kandinsky_kvae_3d_2.0_t4s16_bf16.safetensors",
+    "kandinsky6_sr_latent_upscaler_x2_bf16.safetensors",
+    "kandinsky6_sr_latent_upscaler_x4_bf16.safetensors",
+    "ae.safetensors"
+  ],
+  "optional_models": [
+    "kandinsky_image_sr_2.0_bf16.safetensors",
+    "kandinsky6_vsr_2.0_distilled2steps_bf16.safetensors"
+  ],
+  "model_dirs": [
+    "diffusion_models/kandinsky-sr",
+    "vae/kandinsky-sr",
+    "latent_upscale_models/kandinsky-sr"
+  ],
+  "nodes": [
+    "ComfyUI-KandinskySR"
+  ],
+  "workflows": [
+    {
+      "file": "workflows/kandinsky/kandinsky_image_sr_t4.json",
+      "title": "图像超分 x4（T4 适配版）"
+    },
+    {
+      "file": "workflows/kandinsky/kandinsky_video_sr_t4.json",
+      "title": "视频超分 x2（T4 适配版）"
+    }
+  ],
+  "inputs": [
+    {
+      "file": "assets/kandinsky/test_image_640x424.png",
+      "title": "图像超分测试输入（640x424）"
+    },
+    {
+      "file": "assets/kandinsky/test_video_480x270.mp4",
+      "title": "视频超分测试输入（480x270 / 24fps / 73 帧）"
+    }
+  ],
+  "notes": "T4 没有 Triton，fast 内核不可用：工作流里 kernels 固定为 exact；视频用 int8 dit + latent stitch + window_frames=121 压显存。x4 latent upscaler 默认不下载，需要 4x 视频时在清单里打开。"
+}

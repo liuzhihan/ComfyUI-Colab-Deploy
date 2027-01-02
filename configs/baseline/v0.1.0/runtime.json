@@ -1,0 +1,10 @@
+{
+  "note": "Colab 上的真实运行时信息请在 Colab 里跑一次 bash scripts/freeze_baseline.sh v0.1.0 生成（会覆盖本文件）。",
+  "expected": {
+    "python": "3.13.16",
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0",
+    "gpu": "Tesla T4",
+    "runtime": "2026.10"
+  }
+}

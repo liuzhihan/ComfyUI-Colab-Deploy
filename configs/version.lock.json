@@ -1,6 +1,6 @@
 {
   "_comment": "由 scripts/pin_versions.sh 生成；所有账号按这里的 commit 检出。删掉本文件即回到跟随默认分支。",
-  "generated_at": "2026-12-29T01:26:23+00:00",
+  "generated_at": "2027-01-02T00:00:00+00:00",
   "resolved": {
     "ComfyUI": "cf82f2ac9899a04303c1b7cdbbfb17e5c74d0733",
     "Goohaitools-comfyui": "bf748a88d6bbb3398b1084ab0719fdf5705405ef",
@@ -15,6 +15,7 @@
     "Derfuu_ComfyUI_ModdedNodes": "d0905bed31249f2bd0814c67585cf4fe3c77c015",
     "ComfyUI-KJNodes": "01cec8f4519e35fdbd4f3e40c8e72bcf3fe692db",
     "ComfyUI-Manager": "3997dcdeaa4ddf24addeb7f71f1c8ef7a8fee760",
+    "ComfyUI-KandinskySR": "a5ab693585df5d53686057f3edf5aae8bcbe66a1",
     "RES4LYF": "0dd475a83a2dfc9a5c40eb5fa0ccacdf62c74800",
     "comfyui-rb-bridge": "25c7917c83dbcde57cf48995ab4003957bbf404a"
   }

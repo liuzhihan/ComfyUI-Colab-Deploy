@@ -1,0 +1,436 @@
+{
+  "id": "db4e6b74-3f91-434d-a484-51aa16a91a47",
+  "revision": 0,
+  "last_node_id": 5,
+  "last_link_id": 3,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "LoadVideo",
+      "pos": [
+        40,
+        60
+      ],
+      "size": [
+        400,
+        420
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "file",
+          "name": "file",
+          "type": "COMBO",
+          "widget": {
+            "name": "file"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "VIDEO",
+          "name": "VIDEO",
+          "type": "VIDEO",
+          "links": [
+            1
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoadVideo"
+      },
+      "widgets_values": [
+        "test_video_480x270.mp4"
+      ],
+      "widgets_values_named": {
+        "file": "test_video_480x270.mp4"
+      }
+    },
+    {
+      "id": 2,
+      "type": "KandinskyVideoSRLoader",
+      "pos": [
+        40,
+        540
+      ],
+      "size": [
+        400,
+        190
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "dit",
+          "name": "dit",
+          "type": "COMBO",
+          "widget": {
+            "name": "dit"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "kvae",
+          "name": "kvae",
+          "type": "COMBO",
+          "widget": {
+            "name": "kvae"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "upscaler_x2",
+          "name": "upscaler_x2",
+          "type": "COMBO",
+          "widget": {
+            "name": "upscaler_x2"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "upscaler_x4",
+          "name": "upscaler_x4",
+          "type": "COMBO",
+          "widget": {
+            "name": "upscaler_x4"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "second_gpu",
+          "name": "second_gpu",
+          "type": "COMBO",
+          "widget": {
+            "name": "second_gpu"
+          },
+          "link": null,
+          "shape": 7
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "models",
+          "name": "models",
+          "type": "KANDINSKY_VIDEO_SR",
+          "links": [
+            2
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "KandinskyVideoSRLoader"
+      },
+      "widgets_values": [
+        "kandinsky-sr/kandinsky6_vsr_2.0_distilled2steps_int8_convrot.safetensors",
+        "kandinsky-sr/kandinsky_kvae_3d_2.0_t4s16_bf16.safetensors",
+        "kandinsky-sr/kandinsky6_sr_latent_upscaler_x2_bf16.safetensors",
+        "kandinsky-sr/kandinsky6_sr_latent_upscaler_x4_bf16.safetensors",
+        "none"
+      ],
+      "widgets_values_named": {
+        "dit": "kandinsky-sr/kandinsky6_vsr_2.0_distilled2steps_int8_convrot.safetensors",
+        "kvae": "kandinsky-sr/kandinsky_kvae_3d_2.0_t4s16_bf16.safetensors",
+        "upscaler_x2": "kandinsky-sr/kandinsky6_sr_latent_upscaler_x2_bf16.safetensors",
+        "upscaler_x4": "kandinsky-sr/kandinsky6_sr_latent_upscaler_x4_bf16.safetensors",
+        "second_gpu": "none"
+      }
+    },
+    {
+      "id": 3,
+      "type": "KandinskyVideoSRUpscale",
+      "pos": [
+        500,
+        60
+      ],
+      "size": [
+        320,
+        330
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "models",
+          "name": "models",
+          "type": "KANDINSKY_VIDEO_SR",
+          "link": 2
+        },
+        {
+          "localized_name": "video",
+          "name": "video",
+          "shape": 7,
+          "type": "VIDEO",
+          "link": 1
+        },
+        {
+          "localized_name": "images",
+          "name": "images",
+          "shape": 7,
+          "type": "IMAGE",
+          "link": null
+        },
+        {
+          "localized_name": "scale",
+          "name": "scale",
+          "type": "COMBO",
+          "widget": {
+            "name": "scale"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "seed",
+          "name": "seed",
+          "type": "INT",
+          "widget": {
+            "name": "seed"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "overlap",
+          "name": "overlap",
+          "type": "FLOAT",
+          "widget": {
+            "name": "overlap"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "encoder",
+          "name": "encoder",
+          "type": "COMBO",
+          "widget": {
+            "name": "encoder"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "fps",
+          "name": "fps",
+          "shape": 7,
+          "type": "FLOAT",
+          "widget": {
+            "name": "fps"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "kernels",
+          "name": "kernels",
+          "type": "COMBO",
+          "widget": {
+            "name": "kernels"
+          },
+          "link": null,
+          "shape": 7
+        },
+        {
+          "localized_name": "window_frames",
+          "name": "window_frames",
+          "type": "INT",
+          "widget": {
+            "name": "window_frames"
+          },
+          "link": null,
+          "shape": 7
+        },
+        {
+          "localized_name": "stitch",
+          "name": "stitch",
+          "type": "COMBO",
+          "widget": {
+            "name": "stitch"
+          },
+          "link": null,
+          "shape": 7
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "VIDEO",
+          "name": "VIDEO",
+          "type": "VIDEO",
+          "links": [
+            3
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "KandinskyVideoSRUpscale"
+      },
+      "widgets_values": [
+        "2x",
+        42,
+        "fixed",
+        0.2,
+        "auto",
+        24,
+        "exact",
+        121,
+        "pixels"
+      ],
+      "widgets_values_named": {
+        "scale": "2x",
+        "seed": 42,
+        "control_after_generate": "fixed",
+        "overlap": 0.2,
+        "encoder": "auto",
+        "fps": 24,
+        "kernels": "exact",
+        "window_frames": 121,
+        "stitch": "pixels"
+      }
+    },
+    {
+      "id": 4,
+      "type": "SaveVideo",
+      "pos": [
+        880,
+        60
+      ],
+      "size": [
+        420,
+        420
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "video",
+          "name": "video",
+          "type": "VIDEO",
+          "link": 3
+        },
+        {
+          "localized_name": "filename_prefix",
+          "name": "filename_prefix",
+          "type": "STRING",
+          "widget": {
+            "name": "filename_prefix"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "format",
+          "name": "format",
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "format"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "codec",
+          "name": "format.codec",
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "format.codec"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "codec",
+          "name": "codec",
+          "shape": 7,
+          "type": "COMFY_DYNAMICCOMBO_V3",
+          "widget": {
+            "name": "codec"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "video",
+          "name": "video",
+          "type": "VIDEO",
+          "links": null
+        }
+      ],
+      "properties": {},
+      "widgets_values": [
+        "video/kandinsky_vsr",
+        "auto",
+        "auto",
+        "auto"
+      ],
+      "widgets_values_named": {
+        "filename_prefix": "video/kandinsky_vsr",
+        "format": "auto",
+        "format.codec": "auto",
+        "codec": "auto"
+      }
+    },
+    {
+      "id": 5,
+      "type": "MarkdownNote",
+      "pos": [
+        500,
+        540
+      ],
+      "size": [
+        800,
+        470
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "## Kandinsky 6.0 Video SR 2.0：视频超分 x2（T4 适配版）\n\n整片先过 KVAE 编码，每块瓦片在 latent 空间放大，DiT 两步 pi-Flow 精修，KVAE 解码后融合成片，音频原样带走。\n\n| 文件 | 目录 |\n|---|---|\n| kandinsky6_vsr_2.0_distilled2steps_int8_convrot.safetensors | models/diffusion_models/kandinsky-sr |\n| kandinsky_kvae_3d_2.0_t4s16_bf16.safetensors | models/vae/kandinsky-sr |\n| kandinsky6_sr_latent_upscaler_x2_bf16.safetensors | models/latent_upscale_models/kandinsky-sr |\n\n- **scale**：2x / 2.25x / 4x。\n- **seed 42**：官方参考默认值；tile i 用 seed + i。\n- **overlap 0.2**：瓦片之间至少重叠的比例，越大越平滑、越慢。\n- **encoder auto**：优先 NVENC，退回 x264。\n- **kernels**：这里固定 **exact**。fast 内核要 RTX 30 系以上 + Triton，T4（sm75）跑不了。\n- **window_frames 121**：T4 显存只有 15GB，窗口从 361 降到 121 峰值低很多。必须是 1+8k（121 = 1+8*15）。\n- **stitch pixels**：stitch=latent 需要 kernels=fast，exact 下会自动回退。\n\n测试输入：test_video_480x270.mp4（480x270 / 24fps / 73 帧，仓库自带 assets/kandinsky/）。\n\n模型：PedroMarinhoDev/Kandinsky-SR-ComfyUI · 节点：PedroMarinhoDev/ComfyUI-KandinskySR\n"
+      ],
+      "widgets_values_named": {
+        "text": "## Kandinsky 6.0 Video SR 2.0：视频超分 x2（T4 适配版）\n\n整片先过 KVAE 编码，每块瓦片在 latent 空间放大，DiT 两步 pi-Flow 精修，KVAE 解码后融合成片，音频原样带走。\n\n| 文件 | 目录 |\n|---|---|\n| kandinsky6_vsr_2.0_distilled2steps_int8_convrot.safetensors | models/diffusion_models/kandinsky-sr |\n| kandinsky_kvae_3d_2.0_t4s16_bf16.safetensors | models/vae/kandinsky-sr |\n| kandinsky6_sr_latent_upscaler_x2_bf16.safetensors | models/latent_upscale_models/kandinsky-sr |\n\n- **scale**：2x / 2.25x / 4x。\n- **seed 42**：官方参考默认值；tile i 用 seed + i。\n- **overlap 0.2**：瓦片之间至少重叠的比例，越大越平滑、越慢。\n- **encoder auto**：优先 NVENC，退回 x264。\n- **kernels**：这里固定 **exact**。fast 内核要 RTX 30 系以上 + Triton，T4（sm75）跑不了。\n- **window_frames 121**：T4 显存只有 15GB，窗口从 361 降到 121 峰值低很多。必须是 1+8k（121 = 1+8*15）。\n- **stitch pixels**：stitch=latent 需要 kernels=fast，exact 下会自动回退。\n\n测试输入：test_video_480x270.mp4（480x270 / 24fps / 73 帧，仓库自带 assets/kandinsky/）。\n\n模型：PedroMarinhoDev/Kandinsky-SR-ComfyUI · 节点：PedroMarinhoDev/ComfyUI-KandinskySR\n"
+      },
+      "color": "#432",
+      "bgcolor": "#653"
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      3,
+      1,
+      "VIDEO"
+    ],
+    [
+      2,
+      2,
+      0,
+      3,
+      0,
+      "KANDINSKY_VIDEO_SR"
+    ],
+    [
+      3,
+      3,
+      0,
+      4,
+      0,
+      "VIDEO"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.7,
+      "offset": [
+        10,
+        10
+      ]
+    }
+  },
+  "version": 0.4
+}

@@ -163,23 +163,38 @@ def main():
         print("lock:", lock_path)
         print("generated_at:", lock.get("generated_at", "(unknown)"))
         print("pinned repos:", len(resolved))
-        if len(resolved) < 15:
-            fail(problems, "version.lock.json 只有 %d 个仓库，预期至少 15 个" % len(resolved))
+        if len(resolved) < 16:
+            fail(problems, "version.lock.json 只有 %d 个仓库，预期至少 16 个" % len(resolved))
     except Exception as e:
         resolved = {}
         fail(problems, "读取 version.lock.json 失败：%s" % e)
 
-    section("模型清单")
+    section("项目 / 模型清单")
     manifest_path = os.path.join(REPO_ROOT, "configs", "models_manifest.json")
     try:
         manifest = json.load(open(manifest_path, encoding="utf-8"))
-        models = manifest.get("models", [])
         mode = setting(env, "MODELS_MODE", "local")
         if mode == "local":
             models_dir = setting(env, "MODELS_LOCAL_DIR", "/content/models")
         else:
             models_dir = os.path.join(master, "Models")
         print("mode:", mode, "| models_dir:", models_dir)
+
+        # 项目选择：只看当前项目的模型（切走的模型在模型仓库里，不算缺）
+        os.environ["MODELS_DIR"] = models_dir
+        os.environ.setdefault("MODELS_STORE_DIR", models_dir.rstrip("/") + "_store")
+        os.environ.setdefault("MASTER_DIR", master)
+        sys.path.insert(0, os.path.join(REPO_ROOT, "scripts", "lib"))
+        import projects as proj_lib
+
+        active = proj_lib.active_project_id()
+        all_projects = proj_lib.load_projects()
+        print("active project:", active, "|", all_projects.get(active, {}).get("name", ""))
+        for pid, cfg in all_projects.items():
+            mark = "*" if pid == active else " "
+            print("  %s %-24s %s" % (mark, pid, cfg.get("name", "")))
+        models = proj_lib.project_entries(all_projects[active]) if active in all_projects else manifest.get("models", [])
+
         missing = 0
         bad_size = 0
         for model in models:
@@ -195,9 +210,9 @@ def main():
                 bad_size += 1
             else:
                 print("[OK] %-72s %.1f MB" % (model["target"], actual / 1048576))
-        print("summary: total=%d missing=%d bad_size=%d" % (len(models), missing, bad_size))
+        print("summary: project=%s total=%d missing=%d bad_size=%d" % (active, len(models), missing, bad_size))
         if missing:
-            fail(problems, "缺少 %d 个模型（清单共 %d 个）" % (missing, len(models)))
+            fail(problems, "项目 %s 缺少 %d 个模型（该项目共 %d 个）" % (active, missing, len(models)))
         if bad_size:
             fail(problems, "%d 个模型大小与清单不一致" % bad_size)
     except Exception as e:
@@ -206,6 +221,8 @@ def main():
     section("Custom Nodes")
     nodes_dir = "/content/ComfyUI/custom_nodes"
     custom_nodes = [name for name in resolved if name != "ComfyUI"]
+    # 项目选择器是本仓库自带的，不在 version.lock 里，单独检查
+    custom_nodes.append("comfyui-project-loader")
     missing_nodes = []
     for name in custom_nodes:
         exists = os.path.isdir(os.path.join(nodes_dir, name))
@@ -268,6 +285,24 @@ def main():
             fail(problems, "ComfyUI-LG_HotReload 已移除，但仍在 ComfyUI 中加载")
     except Exception as e:
         fail(problems, "检查 ComfyUI-LG_HotReload 移除状态失败：%s" % e)
+    try:
+        status, data = get_json(base + "/api/object_info/ProjectSelector")
+        print("ProjectSelector:", "LOADED" if "ProjectSelector" in data else "MISSING")
+        if "ProjectSelector" not in data:
+            fail(problems, "项目选择器节点没有加载（ProjectSelector 不存在）")
+    except Exception as e:
+        fail(problems, "检查 ProjectSelector 失败：%s" % e)
+    try:
+        status, data = get_json(base + "/api/object_info/KandinskyImageSRLoader")
+        has_image = "KandinskyImageSRLoader" in data
+        has_video = "KandinskyVideoSRLoader" in data
+        print("KandinskySR:", "LOADED" if has_image and has_video else "PARTIAL/MISSING")
+        if not has_image:
+            fail(problems, "KandinskyImageSRLoader 没有加载（ComfyUI-KandinskySR 未装好）")
+        if not has_video:
+            fail(problems, "KandinskyVideoSRLoader 没有加载（ComfyUI-KandinskySR 未装好）")
+    except Exception as e:
+        fail(problems, "检查 KandinskySR 节点失败：%s" % e)
 
     section("磁盘")
     for path in ("/content", "/content/drive/MyDrive"):

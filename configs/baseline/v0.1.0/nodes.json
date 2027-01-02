@@ -1,0 +1,80 @@
+{
+  "tag": "v0.1.0",
+  "nodes": [
+    {
+      "name": "ComfyUI",
+      "url": "https://github.com/comfyanonymous/ComfyUI.git",
+      "commit": "cf82f2ac9899a04303c1b7cdbbfb17e5c74d0733"
+    },
+    {
+      "name": "Goohaitools-comfyui",
+      "url": "https://github.com/goohai/Goohaitools-comfyui.git",
+      "commit": "bf748a88d6bbb3398b1084ab0719fdf5705405ef"
+    },
+    {
+      "name": "ComfyUI-Easy-Use",
+      "url": "https://github.com/yolain/ComfyUI-Easy-Use.git",
+      "commit": "f552f400d00bd4d5f9b87fde72ec5759a7626a10"
+    },
+    {
+      "name": "ComfyUI-Impact-Pack",
+      "url": "https://github.com/ltdrdata/ComfyUI-Impact-Pack.git",
+      "commit": "d85521874f1f6491379840b87df31cb281b057e4"
+    },
+    {
+      "name": "ComfyUI-Impact-Subpack",
+      "url": "https://github.com/ltdrdata/ComfyUI-Impact-Subpack.git",
+      "commit": "b4bf952cde06df01eb3deff27d6dc6a9fc9d464a"
+    },
+    {
+      "name": "Comfyui-Qwen-Image-2.1-BlockCache-T8",
+      "url": "https://github.com/T8mars/Comfyui-Qwen-Image-2.1-BlockCache-T8.git",
+      "commit": "7761f58676361c210db1bedffb724f13076d2379"
+    },
+    {
+      "name": "rgthree-comfy",
+      "url": "https://github.com/rgthree/rgthree-comfy.git",
+      "commit": "274be266c91a00b99123230ba6b7cba210e48fd5"
+    },
+    {
+      "name": "ComfyMath",
+      "url": "https://github.com/evanspearman/ComfyMath.git",
+      "commit": "c01177221c31b8e5fbc062778fc8254aeb541638"
+    },
+    {
+      "name": "ComfyUI_essentials",
+      "url": "https://github.com/cubiq/ComfyUI_essentials.git",
+      "commit": "9d9f4bedfc9f0321c19faf71855e228c93bd0dc9"
+    },
+    {
+      "name": "ComfyUI_Comfyroll_CustomNodes",
+      "url": "https://github.com/Suzie1/ComfyUI_Comfyroll_CustomNodes.git",
+      "commit": "d78b780ae43fcf8c6b7c6505e6ffb4584281ceca"
+    },
+    {
+      "name": "Derfuu_ComfyUI_ModdedNodes",
+      "url": "https://github.com/derfuu/Derfuu_ComfyUI_ModdedNodes.git",
+      "commit": "d0905bed31249f2bd0814c67585cf4fe3c77c015"
+    },
+    {
+      "name": "ComfyUI-KJNodes",
+      "url": "https://github.com/kijai/ComfyUI-KJNodes.git",
+      "commit": "01cec8f4519e35fdbd4f3e40c8e72bcf3fe692db"
+    },
+    {
+      "name": "ComfyUI-Manager",
+      "url": "https://github.com/ltdrdata/ComfyUI-Manager.git",
+      "commit": "3997dcdeaa4ddf24addeb7f71f1c8ef7a8fee760"
+    },
+    {
+      "name": "RES4LYF",
+      "url": "https://github.com/ClownsharkBatwing/RES4LYF.git",
+      "commit": "0dd475a83a2dfc9a5c40eb5fa0ccacdf62c74800"
+    },
+    {
+      "name": "comfyui-rb-bridge",
+      "url": "https://github.com/itribs/comfyui-rb-bridge.git",
+      "commit": "25c7917c83dbcde57cf48995ab4003957bbf404a"
+    }
+  ]
+}

@@ -10,13 +10,14 @@
 
 ## 0. 先记住这套系统怎么分工
 
-- **GitHub**：保存 ComfyUI 代码、14 个自定义节点、部署脚本、依赖清单、模型清单和版本锁。
+- **GitHub**：保存 ComfyUI 代码、15 个自定义节点、部署脚本、依赖清单、模型清单、项目清单和版本锁。
 - **A 账号 Google Drive**：保存共享主目录 `AI_ComfyUI_Master`，包括模型下载记录、工作流备份、运行时快照、输出文件和账号日志。
 - **Colab 临时盘**：每个账号每次新会话都有自己的 `/content`。里面的 `/content/ComfyUI`、`/content/venv`、`/content/models` 会随运行时会话结束而清空。
 - **A 账号是共享主目录的所有者**：负责把 `AI_ComfyUI_Master` 共享给 B/C/D/E/F。
 - **B/C/D/E/F 是使用者**：首次通过“共享给我 → 添加快捷方式到我的云端硬盘根目录”使用 A 的目录；之后每次会话按相同命令启动。
 - **输出集中保存**：所有账号生成的图片/视频都会写到 A 账号的 `AI_ComfyUI_Master/Outputs/`，便于统一管理。
-- **模型默认放 Colab 本地盘**：当前 `MODELS_MODE=local`，13 个模型约 18.93 GiB，不占 A 的 15 GB Drive 配额，但每次新 Colab 会话都要重新下载。
+- **模型默认放 Colab 本地盘**：当前 `MODELS_MODE=local`，不占 A 的 15 GB Drive 配额，但每次新 Colab 会话都要重新下载。
+- **节点和依赖全量加载，模型按项目动态加载**：项目一 `Qwen-2.1-图像编辑`（默认，13 个模型约 18.93 GiB）；项目二 `Kandinsky 图片视频超分放大`（6 个模型约 14.27 GiB）。切项目用 `bash scripts/projects.sh --use <项目id>`，或在 ComfyUI 右上角「项目」面板里点。
 - **上传限制已放宽**：`MAX_UPLOAD_SIZE_MB=102400`，即单文件上限约 100 GB，由 `launch.sh` 自动传入 ComfyUI。
 - **同一时间只操作一个账号的 Colab 会话**，避免多人同时更新快照或覆盖共享状态。
 
@@ -67,7 +68,7 @@ else:
 !git log -1 --oneline
 ```
 
-#### 第 3 格：从 A 账号 Drive 最新快照恢复环境
+#### 第 3 格：从 A 账号 Drive 最新快照恢复环境（bootstrap）
 
 ```python
 %cd /content/ComfyUI-Colab-Deploy
@@ -77,14 +78,26 @@ else:
 它会依次完成：
 
 - 找到 `MyDrive/AI_ComfyUI_Master/Runtime/snapshots/py313_torch211/` 最新快照；
-- 恢复 ComfyUI 与 14 个自定义节点；
+- 恢复 ComfyUI 与 15 个自定义节点 + 项目选择器；
 - 应用 T4 Sage 安全直通补丁；
 - 创建 `/content/venv` 并安装依赖；
-- 按 `configs/models_manifest.json` 下载 13 个模型并校验 SHA-256。
+- 按**当前项目**下载模型并校验 SHA-256（默认项目 `qwen21-image-edit` = 13 个）。
 
 如果 A 的 Drive 暂时没有可用快照，脚本会自动回退到 GitHub 恢复代码，但速度会稍慢。
 
-#### 第 4 格：启动 ComfyUI 和 LocalTunnel
+#### 第 4 格：选择项目
+
+```python
+%cd /content/ComfyUI-Colab-Deploy
+!bash scripts/projects.sh --list
+PROJECT = "qwen21-image-edit"     # 换成 kandinsky-sr 就切到超分项目
+!bash scripts/projects.sh --use {PROJECT}
+```
+
+不跑这一格也可以：不选就是默认项目 `qwen21-image-edit`，和以前一模一样。
+切项目只换模型（缺的现场下载，切走的挪进模型仓库），节点和依赖不动。
+
+#### 第 5 格：启动 ComfyUI 和 LocalTunnel
 
 ```python
 %cd /content/ComfyUI-Colab-Deploy
@@ -101,7 +114,7 @@ Tunnel Endpoint IP：x.x.x.x
 
 打开新的 LocalTunnel 地址；首次访问按页面提示填入本次输出的 `Tunnel Endpoint IP`。每次重启 URL 都会变化。
 
-#### 第 5 格：自检（推荐）
+#### 第 6 格：自检（推荐）
 
 ```python
 %cd /content/ComfyUI-Colab-Deploy
@@ -111,10 +124,13 @@ Tunnel Endpoint IP：x.x.x.x
 预期关键输出：
 
 ```text
-summary: total=13 missing=0 bad_size=0
+active project: qwen21-image-edit | Qwen-2.1-图像编辑
+summary: project=qwen21-image-edit total=13 missing=0 bad_size=0
 KSampler samplers: 65 | deis_2m: True
 comfyui-rb-bridge: LOADED
 QwenImage21SageAttentionT8: LOADED
+ProjectSelector: LOADED
+KandinskySR: LOADED
 T8 T4 Sage fallback: OK
 [OK] 全部自检通过
 ```
@@ -253,7 +269,18 @@ else:
 bootstrap 完成。下一步：bash scripts/launch.sh
 ```
 
-#### 第 4 格：启动
+#### 第 4 格：选择项目（可选）
+
+```python
+%cd /content/ComfyUI-Colab-Deploy
+!bash scripts/projects.sh --list
+PROJECT = "qwen21-image-edit"     # 换成 kandinsky-sr 就切到超分项目
+!bash scripts/projects.sh --use {PROJECT}
+```
+
+不跑就是默认项目 `qwen21-image-edit`，和以前一样。切项目只换模型，节点和依赖不动。
+
+#### 第 5 格：启动
 
 ```python
 %cd /content/ComfyUI-Colab-Deploy
@@ -262,7 +289,7 @@ bootstrap 完成。下一步：bash scripts/launch.sh
 
 打开新打印的 LocalTunnel URL，首次填入本次 `Tunnel Endpoint IP`。
 
-#### 第 5 格：自检（推荐）
+#### 第 6 格：自检（推荐）
 
 ```python
 %cd /content/ComfyUI-Colab-Deploy
@@ -281,7 +308,7 @@ bootstrap 完成。下一步：bash scripts/launch.sh
 /content/drive/MyDrive/AI_ComfyUI_Master/Accounts/<COMFY_ACCOUNT>/
 ```
 
-- 新会话仍会下载 13 个模型（约 18.93 GiB）到该账号自己的 `/content/models`，这是 Colab 临时盘，不是 Drive。
+- 新会话只下载**当前项目**的模型（默认项目 `qwen21-image-edit` 13 个约 18.93 GiB；`kandinsky-sr` 6 个约 14.27 GiB）到该账号自己的 `/content/models`，这是 Colab 临时盘，不是 Drive。
 
 ### 4. B/C/D/E/F 使用后的维护
 
@@ -360,8 +387,24 @@ bootstrap 完成。下一步：bash scripts/launch.sh
 
 ```python
 %cd /content/ComfyUI-Colab-Deploy
-!bash scripts/sync_models.sh --verify
+!bash scripts/projects.sh --plan qwen21-image-edit     # 看缺哪些（missing 那一列）
+!bash scripts/sync_models.sh --verify --project qwen21-image-edit
 ```
+
+### 切换项目（模型跟着换，节点和依赖不动）
+
+```python
+%cd /content/ComfyUI-Colab-Deploy
+!bash scripts/projects.sh --list                 # 有哪些项目
+!bash scripts/projects.sh --status               # 当前是哪个
+!bash scripts/projects.sh --plan kandinsky-sr    # 某个项目缺哪些模型
+!bash scripts/projects.sh --use kandinsky-sr     # 切过去（缺的现场下载）
+!bash scripts/projects.sh --use qwen21-image-edit  # 切回默认项目（模型从仓库搬回，不重下）
+```
+
+ComfyUI 已经在跑的时候，`--use` 会让服务进程自己换（卸载显存里的旧模型 + 搬文件 + 清模型列表缓存），不用重启；
+切完刷新一下浏览器页面，模型下拉框就变了。正在跑工作流时会拒绝切换，先点停止。
+界面右上角也有一个「项目」面板，效果一样。
 
 ### 检查版本锁（只读，不修改）
 
@@ -381,10 +424,37 @@ bootstrap 完成。下一步：bash scripts/launch.sh
 
 ```python
 %cd /content/ComfyUI-Colab-Deploy
-!bash scripts/sync_models.sh
+!bash scripts/projects.sh --use kandinsky-sr
 ```
 
-已保留的 `.part` 文件会自动断点续传，完成后校验 SHA-256。
+`--use` 会把缺的模型补下（已保留的 `.part` 自动断点续传，完成后校验 SHA-256）。
+只想重下当前项目的模型：`bash scripts/sync_models.sh --project <项目id>`。
+
+---
+
+## 四、什么时候需要备份
+
+### 新增第三个/第四个项目的固定做法
+
+规则永远一样：**节点和依赖只叠加，模型按项目动态走**。
+
+1. 节点：把新节点加进 `configs/version.json` 的 `custom_nodes`，并在 `configs/version.lock.json` 里 pin 住 commit。
+   节点自带的 `requirements.txt` 会被 `install_dependencies.sh` 自动收集安装；没有的就零成本。
+2. 模型：把新模型登记进 `configs/models_manifest.json`（`name` / `target` / `url` / `sha256` / `size`）。
+   `target` 放自己的子目录，别和已有项目撞车（例如 `diffusion_models/my-project/xxx.safetensors`）。
+3. 项目：复制 `configs/projects/_TEMPLATE.json` 成 `configs/projects/<新项目id>.json`，
+   填 `name` / `models` / `nodes` / `workflows` / `inputs`。`default` 保持 `false`。
+4. 工作流放 `workflows/<项目>/`，素材放 `assets/<项目>/`，在项目清单里登记。
+5. 校验并切换：
+
+```python
+%cd /content/ComfyUI-Colab-Deploy
+!bash scripts/projects.sh --validate
+!bash scripts/projects.sh --plan my-new-project
+!bash scripts/projects.sh --use my-new-project
+```
+
+详细说明见 `configs/projects/README.md`。老项目不用动，节点环境继续叠加，模型继续按选择走。
 
 ---
 

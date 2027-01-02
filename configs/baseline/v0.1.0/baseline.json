@@ -1,0 +1,9 @@
+{
+  "tag": "v0.1.0",
+  "comfyui_commit": "cf82f2ac9899a04303c1b7cdbbfb17e5c74d0733",
+  "node_count": 14,
+  "model_count": 13,
+  "model_total_bytes": 20326600875,
+  "model_total_gib": 18.93,
+  "note": "项目一「Qwen-2.1-图像编辑」的复原依据：节点按 nodes.json 的 commit 检出，模型按 models.json 下载到 target 路径。"
+}

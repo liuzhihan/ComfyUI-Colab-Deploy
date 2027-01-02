@@ -71,13 +71,15 @@ port_pid() {
 }
 
 do_status() {
-  local cp cfp ltp cf_alive=0 lt_alive=0 url url2 ip
+  local cp cfp ltp cf_alive=0 lt_alive=0 url url2 ip proj
   cp="$(port_pid || true)"
   cfp="$(cat "$CF_PIDFILE" 2>/dev/null || true)"
   ltp="$(cat "$LT_PIDFILE" 2>/dev/null || true)"
   [[ -n "$cfp" ]] && kill -0 "$cfp" 2>/dev/null && cf_alive=1
   [[ -n "$ltp" ]] && kill -0 "$ltp" 2>/dev/null && lt_alive=1
   echo "账号：$COMFY_ACCOUNT"
+  proj="$("$PY_BIN" "$SCRIPT_DIR/lib/projects.py" active 2>/dev/null || true)"
+  [[ -n "$proj" ]] && echo "项目：$proj（换项目：bash scripts/projects.sh --use <id>）"
   echo "ComfyUI：$([[ -n "$cp" ]] && echo "运行中 (pid $cp) http://$LISTEN_ADDR:$PORT" || echo '未运行')"
   echo "cloudflared：$([[ "$cf_alive" == "1" ]] && echo "运行中 (pid $cfp)" || echo '未运行')"
   echo "localtunnel：$([[ "$lt_alive" == "1" ]] && echo "运行中 (pid $ltp)" || echo '未运行')"
@@ -152,6 +154,9 @@ fi
 
 export COMFYUI_PATH="$COMFY_HOME"
 export COMFYUI_MODEL_PATH="$MODELS_DIR"
+# 项目选择器节点要靠这几个环境变量找到部署仓库和模型目录
+export COMFY_DEPLOY_REPO="$REPO_ROOT"
+export MODELS_DIR MODEL_STORE_DIR PROJECT_STATE_DIR INPUT_DIR USER_DIR
 # ComfyUI main.py 会把脚本目录插入 sys.path[0]，venv 的 site-packages 在 sys.path 里
 # 排在系统 site-packages 之前（venv 机制），所以 venv 里装的包会优先于系统包。
 export HF_HOME="${HF_HOME:-/content/.cache/huggingface}"

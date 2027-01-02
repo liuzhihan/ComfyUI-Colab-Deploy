@@ -1,0 +1,51 @@
+{
+  "id": "qwen21-image-edit",
+  "name": "Qwen-2.1-图像编辑",
+  "default": true,
+  "description": "原有已验证环境：ComfyUI 0.50.0 + 14 个自定义节点 + 13 个 Qwen-Image-2.1 相关模型。选中本项后的行为与 v0.1.0 完全一致，只多一层选择。",
+  "models": [
+    "qwen_image_2.1_int8_convrot.safetensors",
+    "qwen_image_2.1_vae_bf16.safetensors",
+    "qwen3vl_8b_int8_convrot.safetensors",
+    "face_yolov8n.pt",
+    "bfs_head_v1.1_qwen_2.1.safetensors",
+    "Qwen2_1_FaceSwap_2in1_GH_v1_0.safetensors",
+    "Qwen-Image-2.1-viggle-turbo-v0.2.1-6step-lora-r256.safetensors",
+    "Qwen2.1_huangzhuang_GH.safetensors",
+    "Qwen2.1_NSFW-Image-Edit-V3.safetensors",
+    "Qwen2.1_yzxpy_GH.safetensors",
+    "Qwen2.1_Remove_GH.safetensors",
+    "Qwen2.1_kuotu_GH.safetensors",
+    "bfs_body_swap_v1.0_qwen_2.1.safetensors"
+  ],
+  "model_dirs": [
+    "checkpoints",
+    "loras",
+    "controlnet",
+    "embeddings",
+    "diffusion_models",
+    "vae",
+    "text_encoders",
+    "clip_vision",
+    "upscale_models",
+    "ultralytics/bbox"
+  ],
+  "nodes": [
+    "Goohaitools-comfyui",
+    "ComfyUI-Easy-Use",
+    "ComfyUI-Impact-Pack",
+    "ComfyUI-Impact-Subpack",
+    "Comfyui-Qwen-Image-2.1-BlockCache-T8",
+    "rgthree-comfy",
+    "ComfyMath",
+    "ComfyUI_essentials",
+    "ComfyUI_Comfyroll_CustomNodes",
+    "Derfuu_ComfyUI_ModdedNodes",
+    "ComfyUI-KJNodes",
+    "ComfyUI-Manager",
+    "RES4LYF",
+    "comfyui-rb-bridge"
+  ],
+  "workflows": [],
+  "notes": "基线快照见 configs/baseline/v0.1.0/（依赖清单 + 节点锁 + 模型清单）。"
+}

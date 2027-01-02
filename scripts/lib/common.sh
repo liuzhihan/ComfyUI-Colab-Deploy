@@ -40,7 +40,7 @@ load_env() {
     WHEELHOUSE_SYNC WHEELHOUSE_PULL PREVIEW_METHOD SNAPSHOT_MAX_AGE_DAYS SKIP_INSTALL_PY
     HF_ENDPOINT GIT_CLONE_DEPTH MODELS_MODE MODELS_LOCAL_DIR RUN_INSTALL_PY PY_BIN
     COMFY_BIN_DIR TUNNEL_FALLBACK LT_HOST LT_CONNS
-    MAX_UPLOAD_SIZE_MB
+    MAX_UPLOAD_SIZE_MB MODEL_STORE_CAP_GB MODEL_STORE_DIR
   )
   local _preserved=() _k
   for _k in "${_keys[@]}"; do
@@ -85,6 +85,7 @@ load_env() {
   MODELS_LOCAL_DIR="${MODELS_LOCAL_DIR:-/content/models}"
   WHEELHOUSE_PULL="${WHEELHOUSE_PULL:-1}"
   RUN_INSTALL_PY="${RUN_INSTALL_PY:-0}"
+  MODEL_STORE_CAP_GB="${MODEL_STORE_CAP_GB:-40}"
   export MASTER_DIRNAME COMFY_ACCOUNT COMFY_HOME VENV_DIR TEMP_DIR PREVIEWS_DIR
   export PORT LISTEN_ADDR TUNNEL TUNNEL_PROTOCOL TUNNEL_FALLBACK LT_HOST LT_CONNS EXPECTED_RUNTIME STRICT_RUNTIME USE_UV COMFY_EXTRA_ARGS PIP_INDEX_URL
   export PIP_EXTRA_INDEX_URL INSTALL_GIT_SUBMODULES WHEELHOUSE_SYNC TUNNEL_HOSTNAME
@@ -93,6 +94,7 @@ load_env() {
   export MODELS_MODE MODELS_LOCAL_DIR WHEELHOUSE_PULL
   export RUN_INSTALL_PY
   export MAX_UPLOAD_SIZE_MB
+  export MODEL_STORE_CAP_GB
   # Colab 上建议把 pip 缓存放本地盘；uv 也用同一个缓存目录
   export UV_CACHE_DIR="${UV_CACHE_DIR:-/content/.cache/uv}"
 }
@@ -187,6 +189,11 @@ setup_paths() {
   MIRROR_DIR="$RUNTIME_DIR/mirrors"
   BIN_DIR="$RUNTIME_DIR/bin"
   STATE_DIR="$RUNTIME_DIR/state/$RUNTIME_ID"
+  # 非当前项目的模型缓存在这里：切走时挪进去，切回来直接搬回，不用重新下载。
+  # 默认和 Models/ 同级（同一个文件系统，搬动是 rename 而不是复制）。
+  MODEL_STORE_DIR="${MODEL_STORE_DIR:-${MODELS_DIR}_store}"
+  # 当前选中的项目（项目选择功能的落点）
+  PROJECT_STATE_DIR="$STATE_DIR/project"
   SNAPSHOT_DIR="$RUNTIME_DIR/snapshots/$RUNTIME_ID"
   WHEELHOUSE="$MASTER_DIR/wheelhouse/$RUNTIME_ID"
   ACCOUNT_DIR="$MASTER_DIR/Accounts/$COMFY_ACCOUNT"
@@ -196,6 +203,7 @@ setup_paths() {
   SESSION_DIR="$RUNTIME_DIR/sessions"
   export MODELS_DIR OUTPUTS_DIR BACKUP_DIR RUNTIME_DIR MIRROR_DIR BIN_DIR STATE_DIR
   export SNAPSHOT_DIR WHEELHOUSE ACCOUNT_DIR USER_DIR INPUT_DIR LOG_DIR SESSION_DIR
+  export MODEL_STORE_DIR PROJECT_STATE_DIR
 }
 
 # 账号标签：
@@ -237,11 +245,22 @@ ensure_dirs() {
   done
   # 模型子目录按清单建好，ComfyUI 扫描空目录不会报错，但建好方便你往里丢文件
   if [[ -f "$REPO_ROOT/configs/models_manifest.json" ]]; then
-    "$PY_BIN" - "$REPO_ROOT/configs/models_manifest.json" "$MODELS_DIR" <<'PY' || true
-import json, os, sys
-cfg = json.load(open(sys.argv[1], encoding="utf-8"))
-for rel in cfg.get("model_dirs", []):
-    os.makedirs(os.path.join(sys.argv[2], rel), exist_ok=True)
+    "$PY_BIN" - "$REPO_ROOT" "$MODELS_DIR" <<'PY' || true
+import glob, json, os, sys
+repo, root = sys.argv[1], sys.argv[2]
+dirs = []
+try:
+    dirs += json.load(open(os.path.join(repo, "configs", "models_manifest.json"), encoding="utf-8")).get("model_dirs", [])
+except Exception:
+    pass
+# 项目自己的 model_dirs 也建上（新项目可能用到新的模型类别目录）
+for path in glob.glob(os.path.join(repo, "configs", "projects", "*.json")):
+    try:
+        dirs += json.load(open(path, encoding="utf-8")).get("model_dirs", []) or []
+    except Exception:
+        pass
+for rel in dict.fromkeys(dirs):
+    os.makedirs(os.path.join(root, rel), exist_ok=True)
 PY
   fi
 }

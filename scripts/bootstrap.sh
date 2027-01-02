@@ -64,10 +64,18 @@ fi
 # 3) 生成/更新本地辅助配置（ComfyUI 的 extra_model_paths 不需要，直接用 CLI 参数）
 mkdir -p "$COMFY_HOME" "$VENV_DIR" "$TEMP_DIR" "$PREVIEWS_DIR"
 
-# 4) MODELS_MODE=local：模型放 Colab 本地盘，会话开始时按清单从 HuggingFace 拉（不占 Drive 配额）
+# 4) 模型：只拉「当前项目」用到的那些。切项目时再按需补下载。
+export MODELS_DIR MODEL_STORE_DIR PROJECT_STATE_DIR INPUT_DIR USER_DIR
+PROJECT="$("$PY_BIN" "$SCRIPT_DIR/lib/projects.py" active)"
+[[ -n "$PROJECT" ]] || die "找不到项目清单（configs/projects/）"
+log "当前项目：$PROJECT"
+
 if [[ "${MODELS_MODE:-drive}" == "local" ]]; then
-  log "MODELS_MODE=local：把模型下载到 $MODELS_DIR（不占 Drive 配额；下次新会话需重新下载）"
-  bash "$SCRIPT_DIR/sync_models.sh" || warn "模型同步有失败项（见上方输出），可稍后重跑 bash scripts/sync_models.sh"
+  log "MODELS_MODE=local：把项目 $PROJECT 的模型下载到 $MODELS_DIR（不占 Drive 配额；下次新会话需重新下载）"
+  bash "$SCRIPT_DIR/sync_models.sh" --project "$PROJECT" \
+    || warn "模型同步有失败项（见上方输出），可稍后重跑 bash scripts/sync_models.sh --project $PROJECT"
+else
+  log "MODELS_MODE=drive：模型放在 $MODELS_DIR（所有账号共享），切项目时用 bash scripts/projects.sh --use <id> 补齐"
 fi
 
 log "bootstrap 完成。下一步：bash scripts/launch.sh"

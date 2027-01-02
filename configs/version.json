@@ -24,6 +24,12 @@
     { "name": "ComfyUI-KJNodes", "url": "https://github.com/kijai/ComfyUI-KJNodes.git", "ref": "" },
     { "name": "ComfyUI-Manager", "url": "https://github.com/ltdrdata/ComfyUI-Manager.git", "ref": "" },
     {
+      "name": "ComfyUI-KandinskySR",
+      "url": "https://github.com/PedroMarinhoDev/ComfyUI-KandinskySR.git",
+      "ref": "",
+      "note": "Kandinsky 6.0 VSR 2.0 + Kandinsky ImageSR 2.0 超分节点。零 pip 依赖（pyproject 里 dependencies = []）。fast 内核需要 RTX30+ 的 Triton，T4 上必须选 exact"
+    },
+    {
       "name": "RES4LYF",
       "url": "https://github.com/ClownsharkBatwing/RES4LYF.git",
       "ref": "",

@@ -8,8 +8,12 @@
 
 项目状态、基线版本和下一阶段“按项目动态加载模型”的升级路线见：[PROJECT_STATE.md](PROJECT_STATE.md)。
 
+**项目选择**：节点和 pip 依赖**全量加载**，**模型按项目动态切换**。目前有两个项目：
+`Qwen-2.1-图像编辑`（默认，就是原来那套，一模一样）和 `Kandinsky 图片视频超分放大`。
+切项目用 `bash scripts/projects.sh --use <项目id>`，或在 ComfyUI 界面右上角的「项目」面板里点。
+
 ```
-GitHub（ComfyUI 源码 + 14 个 custom_nodes + 脚本 + 配置）
+GitHub（ComfyUI 源码 + 15 个 custom_nodes + 脚本 + 配置 + 项目清单）
         │  git clone / fetch（每个新会话只拉小文件，几十秒）
         ▼
 Colab 临时运行时（/content/ComfyUI + /content/venv，每次会话清空）
@@ -38,9 +42,14 @@ ComfyUI-Colab-Deploy
 ├── ComfyUI-Colab.ipynb          # 在 Colab 里打开这个，从上到下运行
 ├── configs/
 │   ├── colab.env                # 运行参数（账号标签、端口、隧道、运行时指纹…）
-│   ├── version.json             # ComfyUI + 14 个 custom_nodes 的地址
-│   ├── version.lock.json        # 15 个仓库的 commit 锁定（保证所有账号一致）
-│   └── models_manifest.json     # 模型清单（目标路径 / 下载 URL / sha256）
+│   ├── version.json             # ComfyUI + 15 个 custom_nodes 的地址
+│   ├── version.lock.json        # 16 个仓库的 commit 锁定（保证所有账号一致）
+│   ├── models_manifest.json     # 模型登记表（目标路径 / 下载 URL / sha256）
+│   ├── projects/                # 项目清单（每个项目用什么模型/节点/工作流）
+│   └── baseline/v0.1.0/         # v0.1.0 基线快照（项目一的复原依据）
+├── nodes/comfyui-project-loader/  # 本仓库自带的节点：界面里的项目选择面板
+├── workflows/kandinsky/         # 项目二的 T4 适配工作流（+ upstream 原版对照）
+├── assets/kandinsky/            # 项目二的测试图 / 测试视频
 ├── requirements/requirements-colab.txt   # 节点 requirements 之外统一控制的额外包
 ├── scripts/
 │   ├── bootstrap.sh             # 一键：restore + install
@@ -51,10 +60,12 @@ ComfyUI-Colab-Deploy
 │   ├── backup.sh                # 把工作流/配置/仓库打包到 Drive/Backup
 │   ├── pin_versions.sh          # 写 version.lock.json
 │   ├── doctor.sh                # 体检（可加 --check-urls）
-│   ├── sync_models.sh           # 按 models_manifest 下载缺失模型 + sha256 校验
+│   ├── sync_models.sh           # 按 models_manifest 下载缺失模型 + sha256 校验（可加 --project）
+│   ├── projects.sh              # 项目选择：--list / --status / --plan / --use / --prune
+│   ├── freeze_baseline.sh       # 冻结当前环境（pip freeze + 节点锁 + 模型清单）
 │   ├── verify_colab.py          # Colab 端环境/模型/节点/API 自检
 │   ├── upload_repo.sh           # 首次把仓库推到 GitHub（需要 GITHUB_TOKEN）
-│   └── lib/{common.sh, req_tool.py, make_notebook.py}
+│   └── lib/{common.sh, req_tool.py, make_notebook.py, projects.py, modelsync.py}
 └── .gitattributes / .gitignore
 ```
 
@@ -62,9 +73,11 @@ Drive 侧（首次 `bootstrap.sh` 自动创建）：
 
 ```
 MyDrive/AI_ComfyUI_Master
-├── Models/{checkpoints,loras,controlnet,embeddings,diffusion_models,vae,text_encoders,clip_vision,upscale_models,ultralytics/bbox}
+├── Models/{checkpoints,loras,controlnet,embeddings,diffusion_models,vae,text_encoders,clip_vision,upscale_models,latent_upscale_models,ultralytics/bbox}
+├── Models_store/<项目id>/         # 切走的项目缓存在这里（切回来直接搬回，不重下）
 ├── wheelhouse/py313_torch211/
 ├── Runtime/{state/py313_torch211, snapshots/py313_torch211, sessions, mirrors, bin}
+│   └── state/py313_torch211/project/project.json   # 当前选中的项目
 ├── Accounts/<COMFY_ACCOUNT>/{user,input,logs}
 ├── Outputs/
 └── Backup/
@@ -95,7 +108,7 @@ git push -u origin main
 
 `configs/colab.env` 的 `MODELS_MODE` 决定模型位置：
 
-- `local`（当前默认）：模型下载到 Colab 本地盘 `/content/models`，**不占 Drive 配额**。每次新会话 `bootstrap.sh` 按 `configs/models_manifest.json` 里的 HuggingFace 直链 + sha256 自动下载（13 个文件合计约 18.9 GB）。基础 3 个 Qwen 文件来自 `Comfy-Org/Qwen-Image-2.1`（约 17.3 GB），其余是 LoRA / YOLO；Kandinsky ImageSR 已从清单移除。
+- `local`（当前默认）：模型下载到 Colab 本地盘 `/content/models`，**不占 Drive 配额**。每次新会话 `bootstrap.sh` 只按**当前项目**下载（默认项目 Qwen 13 个文件约 18.93 GiB；Kandinsky 项目 6 个文件约 14.27 GiB，另 2 个 bf16 可选件约 11.4 GiB）。基础 3 个 Qwen 文件来自 `Comfy-Org/Qwen-Image-2.1`（约 17.3 GB），其余是 LoRA / YOLO。
 - `drive`：模型放 `MyDrive/AI_ComfyUI_Master/Models/`，所有账号共享一份；Drive 只有 15GB 时放不下（需升级）。
 - 上传上限：`configs/colab.env` 的 `MAX_UPLOAD_SIZE_MB`（默认 `102400`，即 100GB），`launch.sh` 会传 `--max-upload-size`。
 
@@ -219,9 +232,36 @@ bash scripts/bootstrap.sh --from-snapshot   # 解压快照 + 检查/补装依赖
 bash scripts/sync_models.sh --dry-run   # 看清单里哪些缺
 bash scripts/sync_models.sh             # 下载缺失的（断点续传，校验 sha256）
 bash scripts/sync_models.sh --verify    # 只校验已有文件
+bash scripts/sync_models.sh --project kandinsky-sr   # 只同步某个项目用到的模型
 ```
 
 已存在的模型不会重下；`sha256` 留空的条目只检查文件存在。
+
+## 项目选择（节点全量加载，模型按项目走）
+
+环境是**静态叠加**的：ComfyUI + 15 个 custom_nodes + pip 依赖一次装好，两个项目共用，谁也不卸载谁。
+**模型是动态的**：ComfyUI 只看得到当前项目的那批文件。
+
+```bash
+bash scripts/projects.sh --list              # 有哪些项目
+bash scripts/projects.sh --status            # 当前是哪个
+bash scripts/projects.sh --plan kandinsky-sr # 某个项目缺哪些模型
+bash scripts/projects.sh --use kandinsky-sr  # 切过去（缺的现场下载）
+bash scripts/projects.sh --prune             # 清理模型仓库缓存（默认上限 40GB）
+```
+
+ComfyUI 已经启动时，`--use` 会让服务进程自己换：卸掉显存里的旧模型、搬模型文件、清模型列表缓存，
+**不用重启 ComfyUI**；前端刷新一下页面，模型下拉框就换成新项目的了。正在跑工作流时会拒绝切换（先停掉）。
+
+也可以直接用 ComfyUI 界面右上角的「项目」面板（下拉 + 切换按钮），效果一样。
+
+模型是怎么隔离的：`Models/` 里只放当前项目的文件，切走的挪到 `Models_store/<项目id>/`，
+切回来直接搬回（不重下）。搬动是同一文件系统里的 rename，不复制。Drive 模式同理（`Models_store/` 和 `Models/` 同级）。
+
+| 项目 | 模型 | 说明 |
+|---|---|---|
+| `qwen21-image-edit`（默认） | 13 个，18.9GB | 原来的 Qwen-2.1 图像编辑那套，行为与 v0.1.0 完全一致 |
+| `kandinsky-sr` | 6 个，14.27 GiB | Kandinsky 图像 x2/x4、视频 x2/x2.25/x4 超分；工作流在 `workflows/kandinsky/` |
 
 ## 常见问题
 
@@ -241,7 +281,11 @@ bash scripts/sync_models.sh --verify    # 只校验已有文件
 | KSampler 报缺少采样器 `deis_2m` / `res_2m` | 这是 RES4LYF 节点注册的采样器名（不是 ComfyUI 内置）。`version.json` 已加入 `RES4LYF`，跑一次 `restore.sh`（或 `bootstrap.sh`）后重启 `launch.sh`；日志里应有 `[OK] RES4LYF @ ...` 和 `(RES4LYF) Importing beta samplers.` |
 | 想只在本机看（不开公网） | `TUNNEL=none bash scripts/launch.sh` |
 | 隧道进程状态/URL | `bash scripts/launch.sh --status`（同时列出 cloudflared 与 localtunnel 两个 URL 及 Endpoint IP） |
-| GitHub 仓库 URL 有误 | `bash scripts/doctor.sh --check-urls` 会逐个 `git ls-remote` 检查 `version.json` 里 15 个仓库 |
+| GitHub 仓库 URL 有误 | `bash scripts/doctor.sh --check-urls` 会逐个 `git ls-remote` 检查 `version.json` 里 16 个仓库 |
+| 切项目后模型下拉框还是旧的 | 刷新一下 ComfyUI 页面；`bash scripts/projects.sh --status` 确认当前项目 |
+| Kandinsky 超分报显存不够 | T4 只有 15GB：图像用 int8 模型（不要换 bf16），视频 `window_frames` 调小（121 或更低）、`scale` 用 2x |
+| Kandinsky 超分很慢/内核报错 | T4 是 sm75，跑不了 fast 内核，工作流里已经固定 `kernels=exact`。这是预期行为（exact 是参考实现的算术，慢但准） |
+| Kandinsky 视频流程报 `stitch=latent needs kernels=fast` | `stitch=latent` 只在 fast 内核下可用；exact 下节点自动回退成 pixels，属正常提示 |
 
 ## 安全提醒
 
