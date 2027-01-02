@@ -88,6 +88,7 @@ case "$CMD" in
     [[ -n "$TARGET" ]] || die "--use 要给项目 id"
 
     # ComfyUI 正在排队/跑工作流时拒绝切换：换模型会让这一轮输出错乱。
+    # projects.py busy 的约定：忙 -> 退出码 0（if 成立），不忙/没起服务 -> 退出码 1。
     if [[ "$FORCE" != "1" ]]; then
       if "$PY_BIN" "$SCRIPT_DIR/lib/projects.py" busy; then
         warn "ComfyUI 队列里还有任务，先在界面里点停止，再切项目（或加 --force 强切）"

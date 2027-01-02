@@ -617,7 +617,10 @@ def main(argv=None):
         return 0
 
     if args.cmd == "busy":
-        return 1 if queue_busy() else 0
+        # 与 shell 的 `if projects.py busy; then` 用法对齐：
+        # 忙 -> 退出码 0（if 成立），不忙 -> 退出码 1（if 不成立）。
+        # 之前写反了：连接被拒绝（不忙）返回 0，被 projects.sh 误判成“队列里还有任务”。
+        return 0 if queue_busy() else 1
 
     if args.cmd == "validate":
         result = validate()
