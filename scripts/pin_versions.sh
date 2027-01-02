@@ -13,7 +13,9 @@ detect_runtime
 require_cmd git
 
 MODE="write"
-[[ "${1:-}" == "--check" ]] && MODE="check"
+if [[ "${1:-}" == "--check" ]]; then
+  MODE="check"
+fi
 
 CFG="$REPO_ROOT/configs/version.json"
 LOCK="$REPO_ROOT/configs/version.lock.json"

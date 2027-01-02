@@ -30,7 +30,11 @@ remove_retired_nodes() {
     rm -rf -- "$COMFY_HOME/custom_nodes/ComfyUI-LG_HotReload.disabled"
     removed=1
   fi
-  [[ "$removed" == "1" ]] && ok "已清理废弃节点：ComfyUI-LG_HotReload"
+  # 注意：不要写成 `[[ ... ]] && ok ...`。本脚本是 set -e，
+  # 当没有旧节点可清（removed=0）时这行返回 1，会让整个 restore 静默退出。
+  if [[ "$removed" == "1" ]]; then
+    ok "已清理废弃节点：ComfyUI-LG_HotReload"
+  fi
 }
 
 patch_t8_for_t4() {
@@ -111,7 +115,9 @@ sync_repo() {
   # 带 token 的 URL 不能直接用作 key，mirror 只对 https://github.com 的公开 URL 生效
   if [[ "$url" == https://github.com/* ]]; then
     local mirror; mirror="$(use_mirror "$url" "$dest")"
-    [[ -n "$mirror" ]] && src="$mirror"
+    if [[ -n "$mirror" ]]; then
+      src="$mirror"
+    fi
   fi
   if [[ -d "$dest/.git" ]]; then
     git -C "$dest" remote set-url origin "$url"
