@@ -96,7 +96,7 @@
 
 真机验证清单：
 
-1. `bootstrap.sh` → 只下 Qwen 项目的 13 个模型，ComfyUI 起得来，`deis_2m` / `RB_StringBridge` / `QwenImage21SageAttentionT8` 都在。
+1. `bootstrap.sh`（只装环境，不下载模型）→ 第 5 节选 Qwen → 下 Qwen 的 13 个模型，ComfyUI 起得来，`deis_2m` / `RB_StringBridge` / `QwenImage21SageAttentionT8` 都在。
 2. `projects.sh --use kandinsky-sr` → 切走 Qwen 模型、下 6 个 Kandinsky 模型（约 14.27 GiB）、界面模型下拉框只剩 Kandinsky 的。
 3. 图像工作流 `workflows/kandinsky/kandinsky_image_sr_t4.json` 跑通，输出 2560x1696。
 4. 视频工作流 `workflows/kandinsky/kandinsky_video_sr_t4.json` 跑通，输出 960x540 带音轨。
@@ -133,7 +133,8 @@
 | `assets/kandinsky/` | Kandinsky 测试图 / 测试视频 |
 | `configs/colab.env` | 运行时、隧道、模型模式、上传上限等 |
 | `requirements/requirements-colab.txt` | Colab 额外依赖，含 `onnxruntime<2`（Prompt Assistant 的 `httpx`/`imageio`/`imageio-ffmpeg` 由其节点 requirements 自动收集，`req_tool.py` 只给裸包名加 `<1.0`/`<3.0` 上界） |
-| `scripts/bootstrap.sh` | 恢复 + 安装依赖 + 只同步当前项目的模型 |
+| `scripts/bootstrap.sh` | 恢复 + 安装依赖（默认不下载模型；`--with-models` 才按当前项目下模型） |
+| `scripts/select_project.sh` | 交互选择项目：列出项目并等你输入编号，再下载对应模型 |
 | `scripts/restore.sh` | GitHub/快照恢复，清理废弃节点，应用 T4 补丁，装项目选择器 |
 | `scripts/launch.sh` | 启动 ComfyUI 与 LocalTunnel/Cloudflare |
 | `scripts/projects.sh` | 项目选择：`--list/--status/--plan/--use/--prune/--validate` |

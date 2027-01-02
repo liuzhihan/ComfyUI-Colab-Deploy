@@ -82,15 +82,15 @@ else:
 - 恢复 ComfyUI 与 16 个自定义节点（含 `ComfyUI-Prompt-Assistant` 提示词小助手、`ComfyUI-KandinskySR`）+ 项目选择器；
 - 应用 T4 Sage 安全直通补丁；
 - 创建 `/content/venv` 并安装依赖；
-- 按**当前项目**下载模型并校验 SHA-256（默认项目 `qwen21-image-edit` = 13 个）。
+- **不下载模型**；等你运行第 4 格选择项目后，按所选项目下载对应模型并校验 SHA-256（Qwen 13 个 / Kandinsky 6 个）。
 
 如果 A 的 Drive 暂时没有可用快照，脚本会自动回退到 GitHub 恢复代码，但速度会稍慢。
 
-#### 第 4 格：选择项目
+#### 第 4 格：选择项目（交互输入编号后才下载对应模型）
 
 ```python
 %cd /content/ComfyUI-Colab-Deploy
-# 直接运行笔记本第 5 节：会列出项目并等你输入编号
+# 直接运行笔记本第 5 节（select_project.sh）：会列出项目并等你输入编号
 #   1 = Qwen-2.1-图像编辑（默认）
 #   2 = Kandinsky 图片视频超分放大
 # 输入 1 或 2 回车；直接回车 = 默认项目
@@ -104,7 +104,7 @@ PROJECT = "kandinsky-sr"          # 或 "qwen21-image-edit"
 !bash scripts/projects.sh --use {PROJECT}
 ```
 
-不跑这一格也可以：不选就是默认项目 `qwen21-image-edit`，和以前一模一样。
+不跑这一格就没有模型（`bootstrap.sh` 默认不下载模型）；选完后只下载你选的项目那一套。
 切项目只换模型：默认切走旧项目就删掉旧模型，再下载目标项目的模型（只保留当前项目一套）；节点和依赖不动。
 
 #### 第 5 格：启动 ComfyUI 和 LocalTunnel
@@ -318,7 +318,7 @@ bootstrap 完成。下一步：bash scripts/launch.sh
 /content/drive/MyDrive/AI_ComfyUI_Master/Accounts/<COMFY_ACCOUNT>/
 ```
 
-- 新会话只下载**当前项目**的模型（默认项目 `qwen21-image-edit` 13 个约 18.93 GiB；`kandinsky-sr` 6 个约 14.27 GiB）到该账号自己的 `/content/models`，这是 Colab 临时盘，不是 Drive。
+- 新会话在选完项目后只下载**所选项目**的模型（Qwen 13 个约 18.93 GiB；`kandinsky-sr` 6 个约 14.27 GiB）到该账号自己的 `/content/models`，这是 Colab 临时盘，不是 Drive。
 
 ### 4. B/C/D/E/F 使用后的维护
 

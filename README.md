@@ -62,6 +62,7 @@ ComfyUI-Colab-Deploy
 │   ├── backup.sh                # 把工作流/配置/仓库打包到 Drive/Backup
 │   ├── pin_versions.sh          # 写 version.lock.json
 │   ├── doctor.sh                # 体检（可加 --check-urls）
+│   ├── select_project.sh        # 交互选择项目：列出项目并等你输入编号，再下载对应模型
 │   ├── sync_models.sh           # 按 models_manifest 下载缺失模型 + sha256 校验（可加 --project）
 │   ├── projects.sh              # 项目选择：--list / --status / --plan / --use / --prune
 │   ├── freeze_baseline.sh       # 冻结当前环境（pip freeze + 节点锁 + 模型清单）
@@ -110,7 +111,7 @@ git push -u origin main
 
 `configs/colab.env` 的 `MODELS_MODE` 决定模型位置：
 
-- `local`（当前默认）：模型下载到 Colab 本地盘 `/content/models`，**不占 Drive 配额**。每次新会话 `bootstrap.sh` 只按**当前项目**下载（默认项目 Qwen 13 个文件约 18.93 GiB；Kandinsky 项目 6 个文件约 14.27 GiB，另 2 个 bf16 可选件约 11.4 GiB）。基础 3 个 Qwen 文件来自 `Comfy-Org/Qwen-Image-2.1`（约 17.3 GB），其余是 LoRA / YOLO。
+- `local`（当前默认）：模型下载到 Colab 本地盘 `/content/models`，**不占 Drive 配额**。`bootstrap.sh` 默认**不下载模型**；你在第 5 节用 `select_project.sh` 选定项目后，才只下载该项目那批（Qwen 13 个文件约 18.93 GiB；Kandinsky 6 个文件约 14.27 GiB，另 2 个 bf16 可选件约 11.4 GiB）。基础 3 个 Qwen 文件来自 `Comfy-Org/Qwen-Image-2.1`（约 17.3 GB），其余是 LoRA / YOLO。
 - `drive`：模型放 `MyDrive/AI_ComfyUI_Master/Models/`，所有账号共享一份；Drive 只有 15GB 时放不下（需升级）。
 - 上传上限：`configs/colab.env` 的 `MAX_UPLOAD_SIZE_MB`（默认 `102400`，即 100GB），`launch.sh` 会传 `--max-upload-size`。
 
@@ -254,6 +255,7 @@ bash scripts/projects.sh --status            # 当前是哪个
 bash scripts/projects.sh --plan kandinsky-sr # 某个项目缺哪些模型
 bash scripts/projects.sh --use kandinsky-sr  # 切过去（缺的现场下载）
 bash scripts/projects.sh --prune             # 默认清掉残留缓存；MODEL_STORE_KEEP=1 时按上限（40GB）清理
+bash scripts/select_project.sh               # 交互：列出项目并等你输入编号，再按选择下载模型
 ```
 
 ComfyUI 已经启动时，`--use` 会让服务进程自己换：卸掉显存里的旧模型、搬模型文件、清模型列表缓存，

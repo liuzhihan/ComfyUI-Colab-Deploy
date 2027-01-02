@@ -86,7 +86,7 @@ else:
     md("""
 ## 4. 一键部署（首次会安装依赖，约 3~8 分钟；之后换账号走快照/缓存会快很多）
 
-`bootstrap.sh` 会：探测运行时指纹 -> 找 Drive -> 同步 GitHub 上的 ComfyUI 与 16 个 custom_nodes（含提示词小助手 Prompt Assistant）-> 装上项目选择器 -> 创建 `/content/venv`（继承 Colab 的 torch）-> 过滤安装依赖（固定用 pip，不重装 torch/numpy）-> 只下载**当前项目**用到的模型 -> 记录状态。
+`bootstrap.sh` 会：探测运行时指纹 -> 找 Drive -> 同步 GitHub 上的 ComfyUI 与 16 个 custom_nodes（含提示词小助手 Prompt Assistant）-> 装上项目选择器 -> 创建 `/content/venv`（继承 Colab 的 torch）-> 过滤安装依赖（固定用 pip，不重装 torch/numpy）-> 记录状态。**这一步不下载任何模型**，模型要等下一节你选完项目后再按选择下载（想旧行为按当前项目直接下，可加 `--with-models`）。
 
 `ComfyUI-LG_HotReload` 已彻底移除，因为它的缓存 monkey patch 会让新版 ComfyUI 在运行工作流时触发 `cache_key_set KeyError`。恢复脚本会同时清理旧目录和 `.disabled` 残留。
 
@@ -94,7 +94,7 @@ else:
 
 **模型放哪由 `configs/colab.env` 的 `MODELS_MODE` 决定**：
 
-- `local`（默认）：模型下载到 Colab 本地盘 `/content/models`，**不占 Drive 配额**；每次新会话 `bootstrap.sh` 只拉**当前项目**要用的那批（Qwen 项目 13 个文件约 18.9GB，Kandinsky 项目 6 个文件约 14.27 GiB，Colab 连 HuggingFace 通常 2~5 分钟）。切项目时再补下载对应的那批。
+- `local`（默认）：模型下载到 Colab 本地盘 `/content/models`，**不占 Drive 配额**；只有你在第 5 节选定项目后才下载该项目要用的那批（Qwen 项目 13 个文件约 18.9GB，Kandinsky 项目 6 个文件约 14.27 GiB，Colab 连 HuggingFace 通常 2~5 分钟）。切项目时旧模型会被删除、再下新项目的那批（`MODEL_STORE_KEEP=0`）。
 - `drive`：直接用 Drive 的 `Models/`，所有账号共享一份，但需要 Drive 有 23GB 以上空间。
 
 上传限制由 `MAX_UPLOAD_SIZE_MB` 控制，默认 `102400`（100GB），`launch.sh` 会自动传给 ComfyUI。
@@ -117,7 +117,7 @@ else:
 
 切项目时：默认**切走旧项目就删掉旧模型**，再下载目标项目的模型，`/content/models` 永远只占当前项目一套（112G 盘不叠加）。如果设 `MODEL_STORE_KEEP=1`，则旧模型挪进模型仓库缓存、切回秒切不重下（占两套空间）。ComfyUI 正在跑工作流时会拒绝切换，先停掉再切。
 
-下一格会列出项目并**等你输入编号**（1 = Qwen，2 = Kandinsky；直接回车 = 默认项目），然后按你的选择加载对应模型。
+下一格会列出项目并**等你输入编号**（1 = Qwen，2 = Kandinsky；直接回车 = 默认项目），然后**只下载你选的那个项目的模型**——不会提前把默认项目的模型下下来。
 
 以后加新项目也是同一套规则：节点和依赖往 `configs/version.json` 里叠加，模型往 `configs/models_manifest.json` 里登记，再复制 `configs/projects/_TEMPLATE.json` 写一份项目清单，最后 `--validate` 校验。详见 `configs/projects/README.md`。
 
@@ -125,58 +125,7 @@ else:
 """),
     code("""
 %cd /content/ComfyUI-Colab-Deploy
-
-import glob, json, os, subprocess
-
-repo = "/content/ComfyUI-Colab-Deploy"
-projects = []
-for path in glob.glob(repo + "/configs/projects/*.json"):
-    if os.path.basename(path).startswith("_"):
-        continue
-    try:
-        cfg = json.load(open(path, encoding="utf-8"))
-    except Exception:
-        continue
-    if cfg.get("id"):
-        projects.append(cfg)
-
-try:
-    manifest = json.load(open(repo + "/configs/models_manifest.json", encoding="utf-8"))
-    by_name = {m.get("name"): m for m in manifest.get("models", [])}
-except Exception:
-    by_name = {}
-
-# 默认项目排第一
-projects.sort(key=lambda c: (not c.get("default", False), c.get("name", "")))
-default_id = next((c["id"] for c in projects if c.get("default")), projects[0]["id"] if projects else "")
-
-print("可选项目：")
-for i, p in enumerate(projects, 1):
-    names = p.get("models", [])
-    total = sum(int(by_name.get(n, {}).get("size") or 0) for n in names)
-    tag = "（默认）" if p.get("default") else ""
-    print("  %d. %s%s" % (i, p.get("name", p["id"]), tag))
-    print("       id=%s · 模型 %d 个 · 约 %.1f GiB" % (p["id"], len(names), total / (1024 ** 3)))
-    if p.get("description"):
-        print("       %s" % p["description"])
-
-choice = default_id
-if projects:
-    try:
-        raw = input("请输入项目编号 [1-%d，直接回车 = 默认 %s]: " % (len(projects), default_id)).strip()
-    except EOFError:
-        raw = ""
-    if raw.isdigit() and 1 <= int(raw) <= len(projects):
-        choice = projects[int(raw) - 1]["id"]
-    elif raw:
-        if raw in [p["id"] for p in projects]:
-            choice = raw
-        else:
-            print("输入无效，使用默认项目：", default_id)
-
-print("已选择项目：", choice)
-subprocess.run(["bash", repo + "/scripts/projects.sh", "--use", choice], check=False)
-subprocess.run(["bash", repo + "/scripts/projects.sh", "--status"], check=False)
+!PYTHONUNBUFFERED=1 bash {REPO_DIR}/scripts/select_project.sh
 """),
     md("""
 ## 6. 启动 ComfyUI + 公网链接
@@ -245,11 +194,11 @@ print(output.eval_js('google.colab.kernel.proxyPort(8188)'))
     md("""
 ## 10. 换账号 / 重开会话时的最小操作
 
-新会话只需要跑：**第 1 格（挂载） -> 第 2 格（拉脚本） -> 第 4 格（bootstrap） -> 第 5 格（选项目）-> 第 6 格（launch）**。
+新会话只需要跑：**第 1 格（挂载） -> 第 2 格（拉脚本） -> 第 4 格（bootstrap，只装环境不下载模型） -> 第 5 格（选项目，按选择下载模型）-> 第 6 格（launch）**。
 
 `bootstrap.sh` 会检测当前 `/content/venv/.deps.sha256` 与清单是否一致：同一会话重复执行时跳过 pip；新账号的本地 venv 不存在标记，会重新核对并安装缺失依赖，不会误用 Drive 上其它账号留下的安装记录。
 
-如果第 8 步创建了匹配的快照，可以把第 4 格改成 `bash scripts/bootstrap.sh --from-snapshot`；快照版本不匹配时会自动回退 GitHub 同步。快照不包含 venv 和模型，新会话会创建本地 venv，优先复用 wheelhouse，并补齐所需依赖和模型。
+如果第 8 步创建了匹配的快照，可以把第 4 格改成 `bash scripts/bootstrap.sh --from-snapshot`；快照版本不匹配时会自动回退 GitHub 同步。快照不包含 venv 和模型，新会话会创建本地 venv，优先复用 wheelhouse，并补齐所需依赖；模型仍然由第 5 节选完项目后按选择下载。
 
 停止：`!bash {REPO_DIR}/scripts/launch.sh --stop`
 """),
